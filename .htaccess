@@ -1,11 +1,16 @@
 Options -Indexes
 DirectoryIndex index.php
-<FilesMatch "^(config\.php|config\.sample\.php|install\.sql|README\.md)$">
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^booth/([a-z0-9-]+)/?$ booth.php?e=$1 [QSA,L]
+  RewriteRule ^gallery/([a-z0-9-]+)/?$ gallery.php?e=$1 [QSA,L]
+  RewriteRule ^p/([a-z0-9]+)/?$ p.php?c=$1 [QSA,L]
+</IfModule>
+<FilesMatch "^(config\.php|config\.sample\.php|install\.sql|upgrade-.*\.sql|README\.md)$">
   Require all denied
 </FilesMatch>
 <IfModule mod_headers.c>
   <Files "sw.js">
-    Header set Service-Worker-Allowed "/"
     Header set Cache-Control "no-cache"
   </Files>
 </IfModule>

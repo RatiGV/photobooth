@@ -34,7 +34,7 @@ admin_header('ღონისძიებები');
     <td><?= (int)$ev['downloads'] ?></td>
     <td class="links">
       <button class="btn small ghost" data-copy="<?= e(booth_link($ev)) ?>">ბუთის ბმული</button>
-      <a class="btn small ghost" href="<?= e(base_url('gallery.php?e=' . urlencode($ev['slug']))) ?>" target="_blank">გალერეა</a>
+      <a class="btn small ghost" href="<?= e(gallery_url($ev)) ?>" target="_blank">გალერეა</a>
     </td>
     <td class="links">
       <a class="btn small" href="<?= e(base_url('admin/event.php?id=' . $ev['id'])) ?>">რედაქტირება</a>

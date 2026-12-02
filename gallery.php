@@ -15,7 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($ev['gallery_password_hash'] && password_verify($pass, $ev['gallery_password_hash'])) {
         session_regenerate_id(true);
         $_SESSION[$key] = true;
-        redirect(base_url('gallery.php?e=' . urlencode($slug)));
+        redirect(gallery_url($ev));
     }
     usleep(800000);
     $error = 'პაროლი არასწორია';
@@ -63,7 +63,7 @@ if ($allowed) {
   <p class="sub"><?= $total ?> ფოტო</p>
   <div class="grid">
     <?php foreach ($photos as $p): ?>
-    <a href="<?= e(base_url('p.php?c=' . $p['code'])) ?>"><img loading="lazy" src="<?= e(base_url($p['thumb_path'] ?: $p['file_path'])) ?>" alt=""></a>
+    <a href="<?= e(guest_url($p['code'])) ?>"><img loading="lazy" src="<?= e(base_url($p['thumb_path'] ?: $p['file_path'])) ?>" alt=""></a>
     <?php endforeach; ?>
   </div>
   <?php if ($total > $per): ?>

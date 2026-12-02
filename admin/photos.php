@@ -47,7 +47,7 @@ admin_header('ფოტოები - ' . $ev['name']);
       <img loading="lazy" src="<?= e(base_url($p['thumb_path'] ?: $p['file_path'])) ?>" alt="">
       <span class="meta"><input type="checkbox" name="ids[]" value="<?= (int)$p['id'] ?>"> <?= $p['kind'] === 'boomerang' ? '🔁' : '📸' ?> <?= e(date('d.m H:i', strtotime((string)$p['taken_at']))) ?></span>
       <span class="meta small">🖨 <?= (int)$p['printed_count'] ?> · ⬇ <?= (int)$p['downloads'] ?> · <?= e($filters[$p['filter']][0] ?? $p['filter']) ?></span>
-      <a class="small" href="<?= e(base_url('p.php?c=' . $p['code'])) ?>" target="_blank"><?= e($p['code']) ?></a>
+      <a class="small" href="<?= e(guest_url($p['code'])) ?>" target="_blank"><?= e($p['code']) ?></a>
     </label>
     <?php endforeach; ?>
   </div>

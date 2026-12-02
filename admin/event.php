@@ -17,7 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = (string)($_POST['action'] ?? 'save');
     if ($ev && $action === 'regen_token') {
         db()->prepare('UPDATE pb_events SET booth_token = ? WHERE id = ?')->execute([bin2hex(random_bytes(16)), $ev['id']]);
-        flash('ბუთის ახალი ბმული შეიქმნა. ძველი ბმული აღარ იმუშავებს.');
+        flash('ყველა ბუთის მოწყობილობა გამოვიდა. ბუთზე PIN ხელახლა უნდა შეიყვანო.');
         redirect(base_url('admin/event.php?id=' . $ev['id']));
     }
     $in = [
@@ -46,6 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     $data = array_merge($data, $in);
     $galleryPass = (string)($_POST['gallery_password'] ?? '');
+    $boothPin = trim((string)($_POST['booth_pin'] ?? ''));
     $dupe = db()->prepare('SELECT id FROM pb_events WHERE slug = ? AND id <> ?');
     $dupe->execute([$in['slug'], $ev['id'] ?? 0]);
     if ($in['name'] === '') {
@@ -60,6 +61,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'გალერეის პაროლი მინიმუმ 4 სიმბოლო';
     } elseif (!$ev && $galleryPass === '') {
         $error = 'მიუთითე გალერეის პაროლი';
+    } elseif ($boothPin !== '' && !preg_match('/^\d{4,8}$/', $boothPin)) {
+        $error = 'ბუთის PIN: 4-8 ციფრი';
+    } elseif (!$ev && $boothPin === '') {
+        $error = 'მიუთითე ბუთის PIN';
     }
     if ($error === '') {
         try {
@@ -79,6 +84,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             if ($galleryPass !== '') {
                 $pdo->prepare('UPDATE pb_events SET gallery_password_hash = ? WHERE id = ?')->execute([password_hash($galleryPass, PASSWORD_DEFAULT), $eventId]);
+            }
+            if ($boothPin !== '') {
+                $pdo->prepare('UPDATE pb_events SET booth_pin_hash = ? WHERE id = ?')->execute([password_hash($boothPin, PASSWORD_DEFAULT), $eventId]);
             }
             $old = $ev ?: [];
             foreach (['background_file' => 'background', 'logo_file' => 'logo', 'start_bg_file' => 'start'] as $col => $name) {
@@ -109,11 +117,11 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
 <?php if ($ev): ?>
 <section class="card">
   <h2>ბმულები</h2>
-  <label>ბუთის ბმული (გახსენი Pixel Slate-ზე)</label>
+  <label>ბუთი (გახსენი Pixel Slate-ზე, პირველად მოითხოვს PIN-ს)</label>
   <div class="copy-row"><input readonly value="<?= e(booth_link($ev)) ?>"><button class="btn small" type="button" data-copy="<?= e(booth_link($ev)) ?>">კოპირება</button><a class="btn small ghost" href="<?= e(booth_link($ev)) ?>" target="_blank">გახსნა</a></div>
   <label>გალერეა (პაროლით)</label>
-  <div class="copy-row"><input readonly value="<?= e(base_url('gallery.php?e=' . urlencode($ev['slug']))) ?>"><a class="btn small ghost" href="<?= e(base_url('gallery.php?e=' . urlencode($ev['slug']))) ?>" target="_blank">გახსნა</a></div>
-  <form method="post" onsubmit="return confirm('ძველი ბუთის ბმული აღარ იმუშავებს. გავაგრძელოთ?')"><?= csrf_field() ?><input type="hidden" name="action" value="regen_token"><button class="btn small ghost" type="submit">ბუთის ბმულის განახლება</button></form>
+  <div class="copy-row"><input readonly value="<?= e(gallery_url($ev)) ?>"><button class="btn small" type="button" data-copy="<?= e(gallery_url($ev)) ?>">კოპირება</button><a class="btn small ghost" href="<?= e(gallery_url($ev)) ?>" target="_blank">გახსნა</a></div>
+  <form method="post" onsubmit="return confirm('ყველა ბუთის მოწყობილობა გამოვა და PIN ხელახლა დასჭირდება. გავაგრძელოთ?')"><?= csrf_field() ?><input type="hidden" name="action" value="regen_token"><button class="btn small ghost" type="submit">ბუთის მოწყობილობების გამოსვლა</button></form>
 </section>
 <?php endif; ?>
 <form method="post" enctype="multipart/form-data" class="form">
@@ -125,6 +133,7 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
       <div><label for="slug">Slug (ბმულში და საქაღალდის სახელად)</label><input id="slug" name="slug" value="<?= e($data['slug']) ?>" pattern="[a-z0-9][a-z0-9\-]{1,62}" required placeholder="graduation-2026"><small>ფოტოები ინახება: photos/<?= e($data['slug'] ?: 'slug') ?>/</small></div>
       <div><label for="start_text">საწყისი ეკრანის ტექსტი</label><input id="start_text" name="start_text" value="<?= e($data['start_text']) ?>"></div>
       <div><label for="gallery_password">გალერეის პაროლი</label><input id="gallery_password" name="gallery_password" type="text" autocomplete="off" placeholder="<?= $ev && $ev['gallery_password_hash'] ? 'დაყენებულია, ცარიელი = არ შეიცვლება' : 'მინიმუმ 4 სიმბოლო' ?>"></div>
+      <div><label for="booth_pin">ბუთის PIN (4-8 ციფრი, ერთხელ შეიყვანება ბუთის მოწყობილობაზე)</label><input id="booth_pin" name="booth_pin" type="text" inputmode="numeric" pattern="\d{4,8}" autocomplete="off" placeholder="<?= $ev && $ev['booth_pin_hash'] ? 'დაყენებულია, ცარიელი = არ შეიცვლება' : 'მაგ. 2026' ?>"></div>
     </div>
     <label class="check"><input type="checkbox" name="is_active"<?= $chk($data['is_active']) ?>> აქტიური (გათიშულ ღონისძიებაზე ბუთი არ იხსნება)</label>
   </section>

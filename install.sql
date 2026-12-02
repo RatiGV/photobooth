@@ -10,6 +10,7 @@ CREATE TABLE pb_events (
   name VARCHAR(255) NOT NULL,
   slug VARCHAR(64) NOT NULL UNIQUE,
   booth_token CHAR(32) NOT NULL UNIQUE,
+  booth_pin_hash VARCHAR(255) NULL,
   gallery_password_hash VARCHAR(255) NULL,
   start_text VARCHAR(255) NULL,
   footer_text VARCHAR(255) NULL,

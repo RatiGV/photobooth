@@ -10,6 +10,8 @@ return [
     'timezone' => 'Asia/Tbilisi',
     // Sender address for Epson Connect email printing (must be on the printer's approved senders list)
     'mail_from' => 'photobooth@smartacademy.ge',
+    // Short links /booth/{slug}, /gallery/{slug}, /p/{code}. Needs the rewrite rules (.htaccess or nginx, see README).
+    'pretty_urls' => true,
     // Max upload size per photo/GIF in MB
     'max_upload_mb' => 20,
 ];

@@ -1,6 +1,52 @@
 <?php
 require __DIR__ . '/inc/bootstrap.php';
-$ev = booth_event();
+pb_session();
+$slug = (string)($_GET['e'] ?? '');
+$ev = $slug !== '' ? event_by_slug($slug) : null;
+if (!$ev || !$ev['is_active']) {
+    http_response_code(404);
+    exit('ღონისძიება ვერ მოიძებნა ან გათიშულია.');
+}
+$pinError = '';
+if (!booth_is_authorized($ev)) {
+    if (!empty($_SESSION['pb_admin'])) {
+        booth_authorize($ev);
+    } elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        csrf_check();
+        if ($ev['booth_pin_hash'] && password_verify((string)($_POST['pin'] ?? ''), $ev['booth_pin_hash'])) {
+            booth_authorize($ev);
+            redirect(booth_url($ev));
+        }
+        usleep(1000000);
+        $pinError = 'PIN არასწორია';
+    }
+}
+if (!booth_is_authorized($ev)) {
+    header('Cache-Control: no-store');
+    ?><!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title><?= e($ev['name']) ?> - Photo Booth</title>
+<link rel="stylesheet" href="<?= e(file_url('assets/booth.css')) ?>">
+</head>
+<body>
+<form class="pin-box" method="post">
+  <h1><?= e($ev['name']) ?></h1>
+  <p>შეიყვანე ბუთის PIN ამ მოწყობილობის გასააქტიურებლად</p>
+  <?= csrf_field() ?>
+  <input name="pin" type="password" inputmode="numeric" autocomplete="off" required autofocus aria-label="PIN">
+  <?php if ($pinError): ?><p class="pin-err"><?= e($pinError) ?></p><?php endif; ?>
+  <?php if (!$ev['booth_pin_hash']): ?><p class="pin-err">PIN ჯერ არ არის დაყენებული. დააყენე ადმინ პანელში ან გახსენი ბუთი ადმინად შესვლის შემდეგ.</p><?php endif; ?>
+  <button class="big" type="submit">გააქტიურება</button>
+</form>
+</body>
+</html>
+<?php
+    exit;
+}
 $filters = pb_filters();
 $keys = event_filter_keys($ev);
 $fl = [];
@@ -10,10 +56,9 @@ foreach ($keys as $k) {
 $default = in_array($ev['default_filter'], $keys, true) ? $ev['default_filter'] : $keys[0];
 $conf = [
     'slug' => $ev['slug'],
-    'token' => $ev['booth_token'],
     'eventName' => $ev['name'],
     'api' => base_url('api/'),
-    'guestUrl' => base_url('p.php?c='),
+    'guestUrl' => guest_url(''),
     'sw' => base_url('sw.js'),
     'background' => file_url($ev['background_file']),
     'logo' => file_url($ev['logo_file']),

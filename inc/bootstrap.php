@@ -111,12 +111,44 @@ function valid_code(string $code): bool
 {
     return (bool)preg_match('/^[' . PB_CODE_ALPHABET . ']{10}$/', $code);
 }
+// Short URLs need the rewrite rules from .htaccess (or nginx); set 'pretty_urls' => false in config.php without them.
+function booth_url(array $ev): string
+{
+    return cfg('pretty_urls', true) ? base_url('booth/' . $ev['slug']) : base_url('booth.php?e=' . urlencode($ev['slug']));
+}
+function gallery_url(array $ev): string
+{
+    return cfg('pretty_urls', true) ? base_url('gallery/' . $ev['slug']) : base_url('gallery.php?e=' . urlencode($ev['slug']));
+}
+function guest_url(string $code): string
+{
+    return cfg('pretty_urls', true) ? base_url('p/' . $code) : base_url('p.php?c=' . $code);
+}
+function app_path(): string
+{
+    return rtrim((string)(parse_url(base_url(), PHP_URL_PATH) ?: '/'), '/') . '/';
+}
+// A booth device is authorized by a long-lived cookie holding the event's booth token (set after the PIN).
+function booth_cookie_name(array $ev): string
+{
+    return 'pb_booth_' . $ev['id'];
+}
+function booth_is_authorized(array $ev): bool
+{
+    $t = (string)($_COOKIE[booth_cookie_name($ev)] ?? '');
+    return $t !== '' && hash_equals($ev['booth_token'], $t);
+}
+function booth_authorize(array $ev): void
+{
+    $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+    setcookie(booth_cookie_name($ev), $ev['booth_token'], ['expires' => time() + 2 * 365 * 86400, 'path' => app_path(), 'secure' => $https, 'httponly' => true, 'samesite' => 'Lax']);
+    $_COOKIE[booth_cookie_name($ev)] = $ev['booth_token'];
+}
 function booth_event(): array
 {
     $slug = (string)($_REQUEST['e'] ?? '');
-    $token = (string)($_REQUEST['t'] ?? '');
     $ev = $slug !== '' ? event_by_slug($slug) : null;
-    if (!$ev || !$ev['is_active'] || $token === '' || !hash_equals($ev['booth_token'], $token)) {
+    if (!$ev || !$ev['is_active'] || !booth_is_authorized($ev)) {
         if (str_contains($_SERVER['SCRIPT_NAME'] ?? '', '/api/')) {
             json_out(['ok' => false, 'error' => 'forbidden'], 403);
         }

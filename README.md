@@ -6,12 +6,12 @@ Guests take 2 photos or a Boomerang GIF, the photo is placed on a 9x13 design (8
 ## Install
 
 1. Upload the folder to the server, for example `https://smartacademy.ge/photobooth/`. HTTPS is required (browsers allow the camera only on https).
-2. Create a MySQL database and run `install.sql`.
+2. Create a MySQL database and run `install.sql`. Updating an older install: run the `upgrade-*.sql` files you have not run yet.
 3. Copy `config.sample.php` to `config.php` and fill in DB access and `base_url`.
 4. Make `photos/` and `uploads/` writable by PHP.
 5. Open `/admin/`, log in with password `admin` and change it at once (Admin > პაროლი).
-6. Create an event: name, slug, gallery password, background (1051x1500), logo, filters, timings.
-7. Copy the booth link from the event page and open it on the booth device.
+6. Create an event: name, slug, gallery password, booth PIN, background (1051x1500), logo, filters, timings.
+7. Open `/booth/{slug}` on the booth device and enter the PIN once.
 
 PHP extensions: pdo_mysql, gd (thumbnails), mbstring. Upload limits: `upload_max_filesize` and `post_max_size` of at least 20M.
 
@@ -20,9 +20,23 @@ PHP extensions: pdo_mysql, gd (thumbnails), mbstring. Upload limits: `upload_max
 | URL | Who |
 |---|---|
 | `/admin/` | Admin panel (password) |
-| `/booth.php?e={slug}&t={token}` | Booth screen (secret token link) |
-| `/p.php?c={code}` | Guest page from the QR code, with download |
-| `/gallery.php?e={slug}` | Event gallery (gallery password) |
+| `/booth/{slug}` | Booth screen. Asks for the event's booth PIN once per device (remembered for 2 years). An admin logged in on the device skips the PIN. |
+| `/gallery/{slug}` | Event gallery (gallery password) |
+| `/p/{code}` | Guest page from the QR code, with download |
+
+Short links use the rewrite rules in `.htaccess` (Apache, `mod_rewrite`). On nginx add:
+
+```nginx
+location /photobooth/ {
+    rewrite ^/photobooth/booth/([a-z0-9-]+)/?$ /photobooth/booth.php?e=$1 last;
+    rewrite ^/photobooth/gallery/([a-z0-9-]+)/?$ /photobooth/gallery.php?e=$1 last;
+    rewrite ^/photobooth/p/([a-z0-9]+)/?$ /photobooth/p.php?c=$1 last;
+}
+```
+
+Without rewrites set `'pretty_urls' => false` in `config.php` (links become `booth.php?e={slug}` etc.).
+
+"ბუთის მოწყობილობების გამოსვლა" on the event page signs out every booth device (they need the PIN again).
 
 ## Booth behaviour
 

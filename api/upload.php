@@ -53,4 +53,4 @@ if ($kind === 'photo') {
 $takenAt = $takenMs > 0 ? date('Y-m-d H:i:s', intdiv($takenMs, 1000)) : date('Y-m-d H:i:s');
 $st = db()->prepare('INSERT INTO pb_photos (event_id, code, kind, file_path, thumb_path, filter, taken_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
 $st->execute([$ev['id'], $code, $kind, $rel, $thumbRel, $filter, $takenAt]);
-json_out(['ok' => true, 'code' => $code, 'url' => base_url('p.php?c=' . $code)]);
+json_out(['ok' => true, 'code' => $code, 'url' => guest_url($code)]);

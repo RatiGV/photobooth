@@ -63,7 +63,7 @@
   let flushing = false, retryT = null;
   async function send(op) {
     const fd = new FormData();
-    fd.append('e', C.slug); fd.append('t', C.token); fd.append('code', op.code);
+    fd.append('e', C.slug); fd.append('code', op.code);
     let url;
     if (op.op === 'upload') {
       url = C.api + 'upload.php';
@@ -259,7 +259,7 @@
     await flush();
     if (!uploaded.has(current.code)) return false;
     const fd = new FormData();
-    fd.append('e', C.slug); fd.append('t', C.token); fd.append('code', current.code);
+    fd.append('e', C.slug); fd.append('code', current.code);
     try { const r = await fetch(C.api + 'print.php', { method: 'POST', body: fd }); return r.ok; } catch (e) { return false; }
   }
   async function doPrint() {

@@ -82,5 +82,5 @@ function delete_rel_file(?string $rel): void
 }
 function booth_link(array $ev): string
 {
-    return base_url('booth.php?e=' . urlencode($ev['slug']) . '&t=' . $ev['booth_token']);
+    return booth_url($ev);
 }
