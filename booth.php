@@ -1,0 +1,90 @@
+<?php
+require __DIR__ . '/inc/bootstrap.php';
+$ev = booth_event();
+$filters = pb_filters();
+$keys = event_filter_keys($ev);
+$fl = [];
+foreach ($keys as $k) {
+    $fl[] = ['key' => $k, 'label' => $filters[$k][0], 'css' => $filters[$k][1]];
+}
+$default = in_array($ev['default_filter'], $keys, true) ? $ev['default_filter'] : $keys[0];
+$conf = [
+    'slug' => $ev['slug'],
+    'token' => $ev['booth_token'],
+    'eventName' => $ev['name'],
+    'api' => base_url('api/'),
+    'guestUrl' => base_url('p.php?c='),
+    'sw' => base_url('sw.js'),
+    'background' => file_url($ev['background_file']),
+    'logo' => file_url($ev['logo_file']),
+    'footerText' => (string)$ev['footer_text'],
+    'footerColor' => $ev['footer_color'] ?: '#ffffff',
+    'countdown' => max(1, (int)$ev['countdown_seconds']),
+    'between' => (int)$ev['between_seconds'],
+    'afterPrint' => max(1, (int)$ev['after_print_seconds']),
+    'idle' => max(5, (int)$ev['idle_seconds']),
+    'printCopies' => max(1, (int)$ev['print_copies']),
+    'printMode' => $ev['print_mode'],
+    'filters' => $fl,
+    'defaultFilter' => $default,
+    'boomerang' => (bool)$ev['boomerang_enabled'],
+    'boomFrames' => max(8, min(30, (int)$ev['boomerang_frames'])),
+    'mirrorOutput' => (bool)$ev['mirror_output'],
+    'saveToDevice' => (bool)$ev['save_to_device'],
+];
+$startBg = file_url($ev['start_bg_file']);
+header('Cache-Control: no-cache');
+?><!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="robots" content="noindex">
+<title><?= e($ev['name']) ?> - Photo Booth</title>
+<link rel="stylesheet" href="<?= e(file_url('assets/booth.css')) ?>">
+</head>
+<body>
+<div id="stage">
+  <video id="v" autoplay playsinline muted></video>
+  <div id="count" aria-live="assertive"></div>
+  <div id="flash"></div>
+  <div id="hint"></div>
+</div>
+<section id="start" class="screen"<?= $startBg ? ' style="--start-bg:url(\'' . e($startBg) . '\')"' : '' ?>>
+  <div class="start-box">
+    <h1><?= e($ev['start_text'] ?: $ev['name']) ?></h1>
+    <div class="modes">
+      <button id="goPhoto" class="big">📸 ფოტო</button>
+      <?php if ($ev['boomerang_enabled']): ?><button id="goBoom" class="big alt">🔁 ბუმერანგი</button><?php endif; ?>
+    </div>
+    <div id="filters" class="chips" role="radiogroup" aria-label="ფილტრი"></div>
+  </div>
+</section>
+<section id="busy" class="screen" hidden><div class="spinner"></div><p id="busyText">მზადდება...</p></section>
+<section id="result" class="screen" hidden>
+  <div class="result-wrap">
+    <img id="out" alt="შენი ფოტო">
+    <aside class="side">
+      <div id="qrBox"><canvas id="qr" width="260" height="260"></canvas><p>დაასკანერე და გადმოწერე ფოტო</p><p id="qrNote" class="note" hidden>ფოტო ბმულზე გამოჩნდება ინტერნეტის აღდგენისთანავე</p></div>
+      <button id="print" class="big">🖨 ბეჭდვა</button>
+      <button id="again" class="big ghost">↺ თავიდან</button>
+      <p id="resultMsg" class="msg" aria-live="polite"></p>
+    </aside>
+  </div>
+</section>
+<button id="gear" class="ghost small" aria-label="პარამეტრები">⚙</button>
+<div id="status" title="ატვირთვის რიგი"></div>
+<div id="settings" hidden>
+  <h2>ბუთის პარამეტრები</h2>
+  <label for="cam">კამერა</label>
+  <select id="cam"></select>
+  <p class="note">დანარჩენი პარამეტრები იმართება ადმინ პანელიდან.</p>
+  <div class="row"><button id="fs" class="ghost">სრული ეკრანი</button><button id="flushNow" class="ghost">რიგის ატვირთვა</button><button id="closeSet">დახურვა</button></div>
+</div>
+<div id="printArea"></div>
+<script>window.PB=<?= json_encode($conf, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;</script>
+<script src="<?= e(file_url('assets/vendor/qrcode.js')) ?>"></script>
+<script src="<?= e(file_url('assets/gifenc.js')) ?>"></script>
+<script src="<?= e(file_url('assets/booth.js')) ?>"></script>
+</body>
+</html>

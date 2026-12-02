@@ -1,0 +1,48 @@
+# Smart Academy Photo Booth
+
+Standalone web photo booth (plain PHP 8.1+ and MySQL, no Composer, no build step).
+Guests take 2 photos or a Boomerang GIF, the photo is placed on a 9x13 design (89x127 mm, 1051x1500 px at 300 DPI), printed, saved on the booth device and uploaded to `photos/{event-slug}/`. A QR code lets the guest download it.
+
+## Install
+
+1. Upload the folder to the server, for example `https://smartacademy.ge/photobooth/`. HTTPS is required (browsers allow the camera only on https).
+2. Create a MySQL database and run `install.sql`.
+3. Copy `config.sample.php` to `config.php` and fill in DB access and `base_url`.
+4. Make `photos/` and `uploads/` writable by PHP.
+5. Open `/admin/`, log in with password `admin` and change it at once (Admin > პაროლი).
+6. Create an event: name, slug, gallery password, background (1051x1500), logo, filters, timings.
+7. Copy the booth link from the event page and open it on the booth device.
+
+PHP extensions: pdo_mysql, gd (thumbnails), mbstring. Upload limits: `upload_max_filesize` and `post_max_size` of at least 20M.
+
+## Pages
+
+| URL | Who |
+|---|---|
+| `/admin/` | Admin panel (password) |
+| `/booth.php?e={slug}&t={token}` | Booth screen (secret token link) |
+| `/p.php?c={code}` | Guest page from the QR code, with download |
+| `/gallery.php?e={slug}` | Event gallery (gallery password) |
+
+## Booth behaviour
+
+- Start screen: live camera, buttons "ფოტო" and "ბუმერანგი", filter chips (applied live).
+- Photo: countdown, 2 shots, composition, result screen with QR, Print and Start over.
+- Boomerang: 8-30 frames, played forward and back as a looping GIF (no print).
+- After printing the booth returns to the start screen in 5 s; with no touch on the result screen it returns in 30 s (both editable per event).
+- Every photo/GIF is downloaded to the device (ChromeOS: Downloads folder). Chrome asks once to allow multiple downloads: choose Allow.
+- Offline queue: photos are stored in the browser (IndexedDB) and uploaded automatically when the internet returns. The QR is shown anyway and starts working after upload. A red "ოფლაინ" badge shows the queue size. The booth page itself is cached by a service worker, so it reloads without internet.
+- The gear button (top right) selects the camera (Logitech C922).
+
+## Printing on Pixel Slate (ChromeOS)
+
+Browsers can not skip the print dialog on their own. Options, set per event in the admin:
+
+1. **Browser** (`window.print`): page size 89x127 mm, margin 0. On Windows, Edge/Chrome started with `--kiosk-printing` prints silently. On ChromeOS the dialog appears every time unless the device is enterprise-managed. In the dialog set the Epson, paper 89x127 / 9x13, margins None, once; Chrome remembers it.
+2. **Epson Connect Email Print**: the server emails the finished JPG to the printer address (`xxx@print.epsonconnect.com`). No dialog on any device, but it needs internet and an Epson printer with Epson Connect. In Epson Connect set Email Print to photo paper 9x13, borderless, and add `mail_from` from `config.php` to the approved senders. The server must be able to send mail with PHP `mail()`. If the email fails, the booth falls back to the browser dialog.
+
+## Storage
+
+- Photos: `photos/{slug}/{code}.jpg` and `.gif`, thumbnails in `photos/{slug}/thumbs/`. Kept forever; delete from Admin > ფოტოები if needed.
+- Event assets: `uploads/{event_id}/`.
+- Guest codes are 10 random characters, so links can not be guessed.

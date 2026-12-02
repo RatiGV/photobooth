@@ -1,0 +1,5 @@
+config.php
+photos/*
+!photos/.htaccess
+uploads/*
+!uploads/.htaccess

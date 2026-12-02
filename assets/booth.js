@@ -1,0 +1,318 @@
+(() => {
+  'use strict';
+  const C = window.PB;
+  // 9x13 photo paper = 89x127 mm at 300 DPI
+  const W = 1051, H = 1500, M = 50, SW = W - 2 * M, SH = Math.round(SW * 2 / 3), TOP = 60, GAP = 30;
+  const SLOTS = [{ x: M, y: TOP }, { x: M, y: TOP + SH + GAP }];
+  const BW = 540, BH = 360; // boomerang size
+  const CODE_ALPHABET = '23456789abcdefghjkmnpqrstuvwxyz';
+  const $ = id => document.getElementById(id);
+  const v = $('v');
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, x) { try { localStorage.setItem(k, x); } catch (e) {} }
+  };
+  const FILTERS = Object.fromEntries(C.filters.map(f => [f.key, f.css]));
+  let filter = C.defaultFilter;
+  let busy = false, current = null, idleT = null, backT = null;
+  const assets = { bg: null, logo: null };
+  function loadImg(src) {
+    return new Promise(r => { if (!src) return r(null); const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
+  }
+  function show(id) { for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id; }
+  function hint(t) { $('hint').textContent = t || ''; }
+  function newCode() {
+    const a = new Uint8Array(10); crypto.getRandomValues(a);
+    return Array.from(a, x => CODE_ALPHABET[x % CODE_ALPHABET.length]).join('');
+  }
+  /* ---------- offline queue (IndexedDB, memory fallback) ---------- */
+  const Q = {
+    db: null, mem: [], memId: 1,
+    open() {
+      return new Promise(res => {
+        try {
+          const r = indexedDB.open('pb-queue', 1);
+          r.onupgradeneeded = () => r.result.createObjectStore('ops', { keyPath: 'id', autoIncrement: true });
+          r.onsuccess = () => { Q.db = r.result; res(); };
+          r.onerror = () => res();
+        } catch (e) { res(); }
+      });
+    },
+    req(mode, fn) {
+      return new Promise((res, rej) => {
+        const r = fn(Q.db.transaction('ops', mode).objectStore('ops'));
+        r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+      });
+    },
+    async add(op) {
+      if (Q.db) { try { return await Q.req('readwrite', s => s.add(op)); } catch (e) { console.warn('IndexedDB add failed', e); } }
+      op.id = 'm' + Q.memId++; Q.mem.push(op); return op.id;
+    },
+    async all() {
+      let list = [];
+      if (Q.db) { try { list = await Q.req('readonly', s => s.getAll()); } catch (e) {} }
+      return list.concat(Q.mem);
+    },
+    async del(id) {
+      if (typeof id === 'string' && id[0] === 'm') { Q.mem = Q.mem.filter(o => o.id !== id); return; }
+      if (Q.db) { try { await Q.req('readwrite', s => s.delete(id)); } catch (e) {} }
+    }
+  };
+  const uploaded = new Set();
+  let flushing = false, retryT = null;
+  async function send(op) {
+    const fd = new FormData();
+    fd.append('e', C.slug); fd.append('t', C.token); fd.append('code', op.code);
+    let url;
+    if (op.op === 'upload') {
+      url = C.api + 'upload.php';
+      fd.append('kind', op.kind); fd.append('filter', op.filter); fd.append('taken_at', op.takenAt);
+      fd.append('file', op.blob, op.code + '.' + op.ext);
+    } else {
+      url = C.api + 'printed.php'; fd.append('n', op.n);
+    }
+    try {
+      const r = await fetch(url, { method: 'POST', body: fd, cache: 'no-store' });
+      if (r.ok) return 'ok';
+      if ([400, 409, 413, 415, 422].includes(r.status)) return 'drop'; // will never succeed
+      return 'retry';
+    } catch (e) { return 'retry'; }
+  }
+  async function flush() {
+    if (flushing) return;
+    flushing = true; clearTimeout(retryT);
+    try {
+      const ops = await Q.all();
+      for (const op of ops) {
+        const res = await send(op);
+        if (res === 'retry') { retryT = setTimeout(flush, 15000); break; }
+        if (res === 'drop') console.warn('Dropped queue item', op.op, op.code);
+        await Q.del(op.id);
+        if (op.op === 'upload' && res === 'ok') { uploaded.add(op.code); if (current && current.code === op.code) $('qrNote').hidden = true; }
+      }
+    } finally { flushing = false; updateStatus(); }
+  }
+  async function updateStatus() {
+    const n = (await Q.all()).length;
+    const el = $('status');
+    el.className = navigator.onLine ? '' : 'off';
+    el.textContent = !navigator.onLine ? 'ოფლაინ' + (n ? ' · რიგში ' + n : '') : n ? 'რიგში ' + n : '';
+  }
+  window.addEventListener('online', () => { updateStatus(); flush(); });
+  window.addEventListener('offline', updateStatus);
+  /* ---------- camera ---------- */
+  async function listCams() {
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+    const sel = $('cam'), saved = store.get('pb_cam');
+    sel.innerHTML = '';
+    devs.forEach((d, i) => { const o = document.createElement('option'); o.value = d.deviceId; o.textContent = d.label || ('კამერა ' + (i + 1)); sel.appendChild(o); });
+    const active = v.srcObject && v.srcObject.getVideoTracks()[0];
+    const activeId = active && active.getSettings().deviceId;
+    if (activeId) sel.value = activeId; else if (saved && devs.some(d => d.deviceId === saved)) sel.value = saved;
+  }
+  async function startCam(id) {
+    if (v.srcObject) v.srcObject.getTracks().forEach(t => t.stop());
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ video: { deviceId: id ? { exact: id } : undefined, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+      v.srcObject = s; await listCams(); hint('');
+    } catch (e) {
+      if (id) return startCam(null);
+      hint('კამერა ვერ ჩაირთო: ' + e.name + '. საჭიროა https და კამერის ნებართვა.');
+    }
+  }
+  /* ---------- capture and compose ---------- */
+  function grab(w, h) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d');
+    const vw = v.videoWidth || 1280, vh = v.videoHeight || 720, r = w / h;
+    let sw = vw, sh = vw / r; if (sh > vh) { sh = vh; sw = vh * r; }
+    if (C.mirrorOutput) { x.translate(w, 0); x.scale(-1, 1); }
+    x.filter = FILTERS[filter] || 'none';
+    x.drawImage(v, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, w, h);
+    return c;
+  }
+  function drawCover(x, img, w, h) {
+    const r = Math.max(w / img.width, h / img.height), iw = img.width * r, ih = img.height * r;
+    x.drawImage(img, (w - iw) / 2, (h - ih) / 2, iw, ih);
+  }
+  function compose(shots) {
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d');
+    if (assets.bg) drawCover(x, assets.bg, W, H); else { x.fillStyle = '#0d1630'; x.fillRect(0, 0, W, H); }
+    shots.forEach((s, i) => { const p = SLOTS[i]; x.fillStyle = '#fff'; x.fillRect(p.x - 8, p.y - 8, SW + 16, SH + 16); x.drawImage(s, p.x, p.y); });
+    const by = SLOTS[1].y + SH + 16, bh = H - by;
+    const txt = (C.footerText || '').trim();
+    x.textBaseline = 'middle';
+    if (txt) { x.fillStyle = C.footerColor; x.font = '700 56px system-ui,"Noto Sans Georgian",sans-serif'; x.textAlign = 'left'; x.fillText(txt, M, by + bh / 2, W - 2 * M - 300); }
+    if (assets.logo) {
+      let lh = bh - 40, lw = assets.logo.width * lh / assets.logo.height;
+      if (lw > 300) { lw = 300; lh = assets.logo.height * lw / assets.logo.width; }
+      x.drawImage(assets.logo, W - M - lw, by + (bh - lh) / 2, lw, lh);
+    }
+    return c;
+  }
+  async function countdown(n) {
+    const cnt = $('count');
+    for (let i = n; i > 0; i--) { cnt.textContent = i; await sleep(1000); }
+    cnt.textContent = '';
+  }
+  async function flashFx() {
+    const f = $('flash');
+    f.style.transition = 'none'; f.style.opacity = 1; await sleep(60);
+    f.style.transition = 'opacity .4s'; f.style.opacity = 0; await sleep(400);
+  }
+  async function runPhoto() {
+    if (busy || !v.videoWidth) return;
+    busy = true; goFullscreen(); show(null);
+    try {
+      const shots = [];
+      for (let k = 0; k < 2; k++) {
+        hint('ფოტო ' + (k + 1) + ' / 2');
+        await countdown(C.countdown);
+        shots.push(grab(SW, SH));
+        await flashFx();
+        if (k === 0 && C.between > 0) { hint('მომზადდი მეორე ფოტოსთვის!'); await sleep(C.between * 1000); }
+      }
+      hint(''); $('busyText').textContent = 'მზადდება...'; show('busy');
+      const canvas = compose(shots);
+      const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.92));
+      await finish({ kind: 'photo', blob, ext: 'jpg' });
+    } catch (e) { console.error(e); reset(); }
+  }
+  async function runBoomerang() {
+    if (busy || !v.videoWidth) return;
+    busy = true; goFullscreen(); show(null);
+    try {
+      hint('ბუმერანგი - იმოძრავე!');
+      await countdown(C.countdown);
+      hint('● REC');
+      const frames = [];
+      for (let i = 0; i < C.boomFrames; i++) {
+        const t0 = performance.now();
+        const c = grab(BW, BH), x = c.getContext('2d');
+        if (assets.logo) { const lh = 44, lw = Math.min(160, assets.logo.width * lh / assets.logo.height); x.drawImage(assets.logo, BW - lw - 12, BH - lh - 10, lw, lh); }
+        frames.push(x.getImageData(0, 0, BW, BH));
+        await sleep(Math.max(0, 90 - (performance.now() - t0)));
+      }
+      hint(''); show('busy');
+      const order = frames.map((_, i) => i).concat(frames.map((_, i) => i).slice(1, -1).reverse());
+      const bytes = await GIFEnc.encode(frames, { delay: 70, order, onProgress: p => { $('busyText').textContent = 'მზადდება... ' + Math.round(p * 100) + '%'; } });
+      await finish({ kind: 'boomerang', blob: new Blob([bytes], { type: 'image/gif' }), ext: 'gif' });
+    } catch (e) { console.error(e); reset(); }
+  }
+  function saveLocal(blob, name) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  }
+  function drawQR(text) {
+    const q = qrcode(0, 'M'); q.addData(text); q.make();
+    const n = q.getModuleCount(), cv = $('qr'), x = cv.getContext('2d'), quiet = 2;
+    const cell = Math.floor(cv.width / (n + quiet * 2)), off = Math.floor((cv.width - cell * n) / 2);
+    x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.fillStyle = '#000';
+    for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) if (q.isDark(r, col)) x.fillRect(off + col * cell, off + r * cell, cell, cell);
+  }
+  async function finish(r) {
+    const code = newCode();
+    current = { ...r, code, url: URL.createObjectURL(r.blob), printed: false };
+    await Q.add({ op: 'upload', code, kind: r.kind, filter, takenAt: Date.now(), blob: r.blob, ext: r.ext });
+    if (C.saveToDevice) saveLocal(r.blob, C.slug + '-' + code + '.' + r.ext);
+    $('out').src = current.url;
+    drawQR(C.guestUrl + code);
+    $('qrNote').hidden = true;
+    $('print').hidden = r.kind !== 'photo';
+    $('print').disabled = false;
+    $('resultMsg').textContent = '';
+    show('result');
+    busy = false;
+    armIdle();
+    await flush();
+    if (current && current.code === code && !uploaded.has(code)) $('qrNote').hidden = false;
+  }
+  function armIdle() {
+    clearTimeout(idleT);
+    idleT = setTimeout(reset, C.idle * 1000);
+  }
+  function reset() {
+    clearTimeout(idleT); clearTimeout(backT);
+    if (current) { const u = current.url; setTimeout(() => URL.revokeObjectURL(u), 5000); }
+    current = null; busy = false;
+    $('printArea').innerHTML = '';
+    hint(''); $('count').textContent = '';
+    show('start');
+  }
+  /* ---------- printing ---------- */
+  async function browserPrint() {
+    const area = $('printArea'); area.innerHTML = '';
+    const loads = [];
+    for (let i = 0; i < C.printCopies; i++) {
+      const img = new Image(); img.src = current.url; area.appendChild(img);
+      loads.push(img.decode().catch(() => {}));
+    }
+    await Promise.all(loads);
+    window.print(); // with --kiosk-printing it prints directly; on ChromeOS a dialog appears
+    await Q.add({ op: 'printed', code: current.code, n: C.printCopies });
+  }
+  async function epsonPrint() {
+    await flush();
+    if (!uploaded.has(current.code)) return false;
+    const fd = new FormData();
+    fd.append('e', C.slug); fd.append('t', C.token); fd.append('code', current.code);
+    try { const r = await fetch(C.api + 'print.php', { method: 'POST', body: fd }); return r.ok; } catch (e) { return false; }
+  }
+  async function doPrint() {
+    if (!current || current.kind !== 'photo' || current.printed) return;
+    clearTimeout(idleT);
+    current.printed = true;
+    $('print').disabled = true;
+    $('resultMsg').textContent = 'იბეჭდება...';
+    let done = false;
+    if (C.printMode === 'epson_email') done = await epsonPrint();
+    if (!done) await browserPrint();
+    flush();
+    $('resultMsg').textContent = 'ფოტო იბეჭდება! 🎉';
+    backT = setTimeout(reset, C.afterPrint * 1000);
+  }
+  function goFullscreen() {
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+  }
+  /* ---------- UI ---------- */
+  function setFilter(key) {
+    filter = FILTERS[key] ? key : 'none';
+    v.style.filter = FILTERS[filter] || 'none';
+    for (const b of $('filters').children) b.setAttribute('aria-checked', String(b.dataset.key === filter));
+  }
+  function buildFilters() {
+    const box = $('filters');
+    if (C.filters.length < 2) { box.hidden = true; return; }
+    for (const f of C.filters) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.dataset.key = f.key; b.textContent = f.label; b.setAttribute('role', 'radio');
+      b.addEventListener('click', () => setFilter(f.key));
+      box.appendChild(b);
+    }
+  }
+  $('goPhoto').addEventListener('click', runPhoto);
+  if ($('goBoom')) $('goBoom').addEventListener('click', runBoomerang);
+  $('print').addEventListener('click', doPrint);
+  $('again').addEventListener('click', reset);
+  $('result').addEventListener('pointerdown', () => { if (!current || !current.printed) armIdle(); });
+  $('gear').addEventListener('click', () => { $('settings').hidden = false; listCams(); });
+  $('closeSet').addEventListener('click', () => { $('settings').hidden = true; });
+  $('fs').addEventListener('click', goFullscreen);
+  $('flushNow').addEventListener('click', flush);
+  $('cam').addEventListener('change', e => { store.set('pb_cam', e.target.value); startCam(e.target.value); });
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  (async () => {
+    buildFilters(); setFilter(filter);
+    [assets.bg, assets.logo] = await Promise.all([loadImg(C.background), loadImg(C.logo)]);
+    await Q.open();
+    updateStatus();
+    startCam(store.get('pb_cam'));
+    flush();
+    setInterval(flush, 60000);
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register(C.sw).catch(() => {});
+  })();
+})();

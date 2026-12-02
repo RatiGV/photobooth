@@ -1,0 +1,195 @@
+<?php
+require __DIR__ . '/../inc/admin.php';
+require_admin();
+$id = (int)($_GET['id'] ?? 0);
+$ev = $id ? event_by_id($id) : null;
+if ($id && !$ev) {
+    http_response_code(404);
+    exit('Event not found');
+}
+$filters = pb_filters();
+$defaults = ['name' => '', 'slug' => '', 'start_text' => 'დააჭირე ღილაკს და გაიღიმე!', 'footer_text' => 'Graduation 2026', 'footer_color' => '#ffffff', 'countdown_seconds' => 3, 'between_seconds' => 2, 'after_print_seconds' => 5, 'idle_seconds' => 30, 'print_copies' => 1, 'print_mode' => 'browser', 'epson_email' => '', 'filters' => implode(',', array_keys($filters)), 'default_filter' => 'none', 'boomerang_enabled' => 1, 'boomerang_frames' => 16, 'mirror_output' => 0, 'save_to_device' => 1, 'is_active' => 1, 'background_file' => null, 'logo_file' => null, 'start_bg_file' => null, 'gallery_password_hash' => null];
+$data = $ev ?: $defaults;
+$error = '';
+$clamp = fn($v, int $min, int $max): int => max($min, min($max, (int)$v));
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_check();
+    $action = (string)($_POST['action'] ?? 'save');
+    if ($ev && $action === 'regen_token') {
+        db()->prepare('UPDATE pb_events SET booth_token = ? WHERE id = ?')->execute([bin2hex(random_bytes(16)), $ev['id']]);
+        flash('ბუთის ახალი ბმული შეიქმნა. ძველი ბმული აღარ იმუშავებს.');
+        redirect(base_url('admin/event.php?id=' . $ev['id']));
+    }
+    $in = [
+        'name' => trim((string)($_POST['name'] ?? '')),
+        'slug' => strtolower(trim((string)($_POST['slug'] ?? ''))),
+        'start_text' => trim((string)($_POST['start_text'] ?? '')),
+        'footer_text' => trim((string)($_POST['footer_text'] ?? '')),
+        'footer_color' => preg_match('/^#[0-9a-fA-F]{6}$/', (string)($_POST['footer_color'] ?? '')) ? $_POST['footer_color'] : '#ffffff',
+        'countdown_seconds' => $clamp($_POST['countdown_seconds'] ?? 3, 1, 10),
+        'between_seconds' => $clamp($_POST['between_seconds'] ?? 2, 0, 10),
+        'after_print_seconds' => $clamp($_POST['after_print_seconds'] ?? 5, 1, 60),
+        'idle_seconds' => $clamp($_POST['idle_seconds'] ?? 30, 5, 255),
+        'print_copies' => $clamp($_POST['print_copies'] ?? 1, 1, 5),
+        'print_mode' => ($_POST['print_mode'] ?? '') === 'epson_email' ? 'epson_email' : 'browser',
+        'epson_email' => trim((string)($_POST['epson_email'] ?? '')),
+        'filters' => implode(',', array_values(array_intersect(array_keys($filters), (array)($_POST['filters'] ?? [])))) ?: 'none',
+        'default_filter' => (string)($_POST['default_filter'] ?? 'none'),
+        'boomerang_enabled' => isset($_POST['boomerang_enabled']) ? 1 : 0,
+        'boomerang_frames' => $clamp($_POST['boomerang_frames'] ?? 16, 8, 30),
+        'mirror_output' => isset($_POST['mirror_output']) ? 1 : 0,
+        'save_to_device' => isset($_POST['save_to_device']) ? 1 : 0,
+        'is_active' => isset($_POST['is_active']) ? 1 : 0,
+    ];
+    if (!in_array($in['default_filter'], explode(',', $in['filters']), true)) {
+        $in['default_filter'] = explode(',', $in['filters'])[0];
+    }
+    $data = array_merge($data, $in);
+    $galleryPass = (string)($_POST['gallery_password'] ?? '');
+    $dupe = db()->prepare('SELECT id FROM pb_events WHERE slug = ? AND id <> ?');
+    $dupe->execute([$in['slug'], $ev['id'] ?? 0]);
+    if ($in['name'] === '') {
+        $error = 'შეიყვანე ღონისძიების სახელი';
+    } elseif (!preg_match('/^[a-z0-9][a-z0-9-]{1,62}$/', $in['slug'])) {
+        $error = 'Slug: მხოლოდ ლათინური პატარა ასოები, ციფრები და "-", 2-63 სიმბოლო';
+    } elseif ($dupe->fetchColumn()) {
+        $error = 'ეს slug უკვე გამოყენებულია';
+    } elseif ($in['print_mode'] === 'epson_email' && !filter_var($in['epson_email'], FILTER_VALIDATE_EMAIL)) {
+        $error = 'Epson Connect რეჟიმისთვის შეიყვანე პრინტერის ელფოსტა';
+    } elseif ($galleryPass !== '' && mb_strlen($galleryPass) < 4) {
+        $error = 'გალერეის პაროლი მინიმუმ 4 სიმბოლო';
+    } elseif (!$ev && $galleryPass === '') {
+        $error = 'მიუთითე გალერეის პაროლი';
+    }
+    if ($error === '') {
+        try {
+            $pdo = db();
+            $pdo->beginTransaction();
+            $cols = array_keys($in);
+            if ($ev) {
+                $sql = 'UPDATE pb_events SET ' . implode(', ', array_map(fn($c) => "$c = ?", $cols)) . ' WHERE id = ?';
+                $pdo->prepare($sql)->execute([...array_values($in), $ev['id']]);
+                $eventId = (int)$ev['id'];
+            } else {
+                $cols[] = 'booth_token';
+                $vals = [...array_values($in), bin2hex(random_bytes(16))];
+                $sql = 'INSERT INTO pb_events (' . implode(', ', $cols) . ') VALUES (' . implode(', ', array_fill(0, count($cols), '?')) . ')';
+                $pdo->prepare($sql)->execute($vals);
+                $eventId = (int)$pdo->lastInsertId();
+            }
+            if ($galleryPass !== '') {
+                $pdo->prepare('UPDATE pb_events SET gallery_password_hash = ? WHERE id = ?')->execute([password_hash($galleryPass, PASSWORD_DEFAULT), $eventId]);
+            }
+            $old = $ev ?: [];
+            foreach (['background_file' => 'background', 'logo_file' => 'logo', 'start_bg_file' => 'start'] as $col => $name) {
+                $new = save_event_asset($col, $eventId, $name);
+                $remove = isset($_POST['remove_' . $col]);
+                if ($new !== null || $remove) {
+                    delete_rel_file($old[$col] ?? null);
+                    $pdo->prepare("UPDATE pb_events SET $col = ? WHERE id = ?")->execute([$new, $eventId]);
+                }
+            }
+            $pdo->commit();
+            flash('შენახულია');
+            redirect(base_url('admin/event.php?id=' . $eventId));
+        } catch (Throwable $t) {
+            if (db()->inTransaction()) {
+                db()->rollBack();
+            }
+            $error = $t instanceof RuntimeException ? $t->getMessage() : 'შეცდომა: ' . $t->getMessage();
+        }
+    }
+}
+$enabled = explode(',', (string)$data['filters']);
+$chk = fn($v) => $v ? ' checked' : '';
+admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება');
+?>
+<div class="head-row"><h1><?= $ev ? e($ev['name']) : 'ახალი ღონისძიება' ?></h1><?php if ($ev): ?><a class="btn ghost" href="<?= e(base_url('admin/photos.php?id=' . $ev['id'])) ?>">ფოტოები</a><?php endif; ?></div>
+<?php if ($error): ?><p class="err card"><?= e($error) ?></p><?php endif; ?>
+<?php if ($ev): ?>
+<section class="card">
+  <h2>ბმულები</h2>
+  <label>ბუთის ბმული (გახსენი Pixel Slate-ზე)</label>
+  <div class="copy-row"><input readonly value="<?= e(booth_link($ev)) ?>"><button class="btn small" type="button" data-copy="<?= e(booth_link($ev)) ?>">კოპირება</button><a class="btn small ghost" href="<?= e(booth_link($ev)) ?>" target="_blank">გახსნა</a></div>
+  <label>გალერეა (პაროლით)</label>
+  <div class="copy-row"><input readonly value="<?= e(base_url('gallery.php?e=' . urlencode($ev['slug']))) ?>"><a class="btn small ghost" href="<?= e(base_url('gallery.php?e=' . urlencode($ev['slug']))) ?>" target="_blank">გახსნა</a></div>
+  <form method="post" onsubmit="return confirm('ძველი ბუთის ბმული აღარ იმუშავებს. გავაგრძელოთ?')"><?= csrf_field() ?><input type="hidden" name="action" value="regen_token"><button class="btn small ghost" type="submit">ბუთის ბმულის განახლება</button></form>
+</section>
+<?php endif; ?>
+<form method="post" enctype="multipart/form-data" class="form">
+  <?= csrf_field() ?>
+  <section class="card">
+    <h2>ძირითადი</h2>
+    <div class="grid2">
+      <div><label for="name">ღონისძიების სახელი</label><input id="name" name="name" value="<?= e($data['name']) ?>" required></div>
+      <div><label for="slug">Slug (ბმულში და საქაღალდის სახელად)</label><input id="slug" name="slug" value="<?= e($data['slug']) ?>" pattern="[a-z0-9][a-z0-9\-]{1,62}" required placeholder="graduation-2026"><small>ფოტოები ინახება: photos/<?= e($data['slug'] ?: 'slug') ?>/</small></div>
+      <div><label for="start_text">საწყისი ეკრანის ტექსტი</label><input id="start_text" name="start_text" value="<?= e($data['start_text']) ?>"></div>
+      <div><label for="gallery_password">გალერეის პაროლი</label><input id="gallery_password" name="gallery_password" type="text" autocomplete="off" placeholder="<?= $ev && $ev['gallery_password_hash'] ? 'დაყენებულია, ცარიელი = არ შეიცვლება' : 'მინიმუმ 4 სიმბოლო' ?>"></div>
+    </div>
+    <label class="check"><input type="checkbox" name="is_active"<?= $chk($data['is_active']) ?>> აქტიური (გათიშულ ღონისძიებაზე ბუთი არ იხსნება)</label>
+  </section>
+  <section class="card">
+    <h2>ბეჭდვის დიზაინი (9×13, 89×127 მმ)</h2>
+    <div class="grid2">
+      <div>
+        <label for="background_file">ფონი (Graduation ვიზუალი), იდეალური ზომა 1051×1500 px</label>
+        <?php if ($data['background_file']): ?><img class="preview" src="<?= e(file_url($data['background_file'])) ?>" alt=""><label class="check"><input type="checkbox" name="remove_background_file"> წაშლა</label><?php endif; ?>
+        <input id="background_file" name="background_file" type="file" accept="image/jpeg,image/png,image/webp">
+      </div>
+      <div>
+        <label for="logo_file">ლოგო (PNG, გამჭვირვალე ფონით)</label>
+        <?php if ($data['logo_file']): ?><img class="preview logo" src="<?= e(file_url($data['logo_file'])) ?>" alt=""><label class="check"><input type="checkbox" name="remove_logo_file"> წაშლა</label><?php endif; ?>
+        <input id="logo_file" name="logo_file" type="file" accept="image/png,image/webp,image/jpeg">
+      </div>
+      <div><label for="footer_text">ქვედა წარწერა</label><input id="footer_text" name="footer_text" value="<?= e($data['footer_text']) ?>"></div>
+      <div><label for="footer_color">წარწერის ფერი</label><input id="footer_color" name="footer_color" type="color" value="<?= e($data['footer_color']) ?>"></div>
+      <div>
+        <label for="start_bg_file">საწყისი ეკრანის ფონი (სურვილისამებრ, ჰორიზონტალური)</label>
+        <?php if ($data['start_bg_file']): ?><img class="preview" src="<?= e(file_url($data['start_bg_file'])) ?>" alt=""><label class="check"><input type="checkbox" name="remove_start_bg_file"> წაშლა</label><?php endif; ?>
+        <input id="start_bg_file" name="start_bg_file" type="file" accept="image/jpeg,image/png,image/webp">
+        <small>ცარიელზე საწყის ეკრანზე ჩანს კამერის ცოცხალი გამოსახულება.</small>
+      </div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>დრო და ათვლა (წამებში)</h2>
+    <div class="grid4">
+      <div><label for="countdown_seconds">ათვლა ფოტომდე</label><input id="countdown_seconds" name="countdown_seconds" type="number" min="1" max="10" value="<?= (int)$data['countdown_seconds'] ?>"></div>
+      <div><label for="between_seconds">პაუზა ფოტოებს შორის</label><input id="between_seconds" name="between_seconds" type="number" min="0" max="10" value="<?= (int)$data['between_seconds'] ?>"></div>
+      <div><label for="after_print_seconds">დაბრუნება ბეჭდვის შემდეგ</label><input id="after_print_seconds" name="after_print_seconds" type="number" min="1" max="60" value="<?= (int)$data['after_print_seconds'] ?>"></div>
+      <div><label for="idle_seconds">დაბრუნება უმოქმედობისას</label><input id="idle_seconds" name="idle_seconds" type="number" min="5" max="255" value="<?= (int)$data['idle_seconds'] ?>"></div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>ფილტრები</h2>
+    <div class="checks">
+      <?php foreach ($filters as $k => [$label]): ?><label class="check"><input type="checkbox" name="filters[]" value="<?= e($k) ?>"<?= $chk(in_array($k, $enabled, true)) ?>> <?= e($label) ?></label><?php endforeach; ?>
+    </div>
+    <label for="default_filter">ნაგულისხმევი ფილტრი</label>
+    <select id="default_filter" name="default_filter"><?php foreach ($filters as $k => [$label]): ?><option value="<?= e($k) ?>"<?= $data['default_filter'] === $k ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select>
+  </section>
+  <section class="card">
+    <h2>ბუმერანგი (GIF)</h2>
+    <label class="check"><input type="checkbox" name="boomerang_enabled"<?= $chk($data['boomerang_enabled']) ?>> ჩართული</label>
+    <label for="boomerang_frames">კადრების რაოდენობა (8-30, მეტი = გრძელი და მძიმე GIF)</label>
+    <input id="boomerang_frames" name="boomerang_frames" type="number" min="8" max="30" value="<?= (int)$data['boomerang_frames'] ?>">
+  </section>
+  <section class="card">
+    <h2>ბეჭდვა და შენახვა</h2>
+    <div class="grid2">
+      <div><label for="print_copies">ასლების რაოდენობა</label><input id="print_copies" name="print_copies" type="number" min="1" max="5" value="<?= (int)$data['print_copies'] ?>"></div>
+      <div>
+        <label for="print_mode">ბეჭდვის რეჟიმი</label>
+        <select id="print_mode" name="print_mode">
+          <option value="browser"<?= $data['print_mode'] === 'browser' ? ' selected' : '' ?>>ბრაუზერიდან (Windows kiosk-printing; ChromeOS-ზე დიალოგი ჩანს)</option>
+          <option value="epson_email"<?= $data['print_mode'] === 'epson_email' ? ' selected' : '' ?>>Epson Connect Email Print (დიალოგის გარეშე, საჭიროა ინტერნეტი)</option>
+        </select>
+      </div>
+      <div><label for="epson_email">Epson პრინტერის ელფოსტა (xxx@print.epsonconnect.com)</label><input id="epson_email" name="epson_email" type="email" value="<?= e($data['epson_email']) ?>"></div>
+    </div>
+    <label class="check"><input type="checkbox" name="save_to_device"<?= $chk($data['save_to_device']) ?>> ფოტოს შენახვა ბუთის მოწყობილობაზეც (Downloads)</label>
+    <label class="check"><input type="checkbox" name="mirror_output"<?= $chk($data['mirror_output']) ?>> საბოლოო ფოტო სარკისებური (ეკრანზე გამოსახულება ყოველთვის სარკისებურია)</label>
+  </section>
+  <div class="form-actions"><button class="btn" type="submit">შენახვა</button><a class="btn ghost" href="<?= e(base_url('admin/')) ?>">გაუქმება</a></div>
+</form>
+<?php admin_footer();
