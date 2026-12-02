@@ -79,6 +79,7 @@ $conf = [
     'saveToDevice' => (bool)$ev['save_to_device'],
     'mpBase' => base_url('assets/vendor/mediapipe/'),
     'mpModel' => base_url('assets/models/face_landmarker.task'),
+    'fxBase' => base_url('assets/fx/'),
     // Checked on the device (works offline); this page is only served to authorized booth devices.
     'settingsPin' => $ev['settings_pin_enabled'] && $ev['settings_pin_hash'] ? ['salt' => $ev['settings_pin_salt'], 'hash' => $ev['settings_pin_hash']] : null,
 ];
@@ -119,6 +120,7 @@ header('Cache-Control: no-cache');
       <?php if ($ev['boomerang_enabled']): ?><button id="goBoom" class="big alt"><span class="ic">🔁</span> ბუმერანგი</button><?php endif; ?>
     </div>
     <div id="filters" class="chips" role="radiogroup" aria-label="ფილტრი"></div>
+    <p id="fxNote" class="fx-note" aria-live="polite"></p>
   </div>
 </section>
 <section id="busy" class="screen" hidden><div class="spinner"></div><p id="busyText">მზადდება...</p></section>
@@ -155,7 +157,7 @@ header('Cache-Control: no-cache');
 <script>window.PB=<?= json_encode($conf, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;</script>
 <script src="<?= e(file_url('assets/vendor/qrcode.js')) ?>"></script>
 <script src="<?= e(file_url('assets/gifenc.js')) ?>"></script>
-<?php if (in_array('cyborg', $keys, true)): ?><script src="<?= e(file_url('assets/cyborg.js')) ?>"></script><?php endif; ?>
+<?php if (array_intersect(['cyborg', 'rainbow', 'bigmouth', 'neon', 'cartoon'], $keys)): ?><script src="<?= e(file_url('assets/fx.js')) ?>"></script><?php endif; ?>
 <script src="<?= e(file_url('assets/booth.js')) ?>"></script>
 </body>
 </html>

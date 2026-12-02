@@ -128,10 +128,10 @@
     const vw = v.videoWidth || 1280, vh = v.videoHeight || 720, r = w / h;
     let sw = vw, sh = vw / r; if (sh > vh) { sh = vh; sw = vh * r; }
     if (C.mirrorOutput) { x.translate(w, 0); x.scale(-1, 1); }
-    if (filter === 'cyborg' && cyOn()) {
-      const P = window.PBCyborg; let faces = P.detect(v);
+    if (isFx(filter) && cyOn()) {
+      const P = window.PBFx; let faces = P.detect(v);
       if (!faces.length) { P.warm(v); faces = P.detect(v); }
-      P.render(x, v, faces, { sx: (vw - sw) / 2, sy: (vh - sh) / 2, sw, sh }, w, h, performance.now());
+      P.render(x, v, faces, { sx: (vw - sw) / 2, sy: (vh - sh) / 2, sw, sh }, w, h, performance.now(), filter);
       return c;
     }
     x.filter = FILTERS[filter] || 'none';
@@ -288,19 +288,23 @@
     if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
   }
   /* ---------- UI ---------- */
-  /* ---------- cyborg AR filter: live preview on a canvas over the video ---------- */
-  const cyOn = () => !!(window.PBCyborg && window.PBCyborg.ready);
+  /* ---------- face effects (assets/fx.js): live preview on a canvas over the video ---------- */
+  const FX_KEYS = ['cyborg', 'rainbow', 'bigmouth', 'neon', 'cartoon'];
+  const isFx = k => FX_KEYS.includes(k);
+  const PIXEL_FX = ['neon', 'cartoon']; // per-pixel effects run the preview at a lower resolution
+  const FX_NOTE = { rainbow: 'გააღე პირი და ცისარტყელა წამოვა! 🌈' };
+  const cyOn = () => !!(window.PBFx && window.PBFx.ready);
   let cyRaf = 0, cyN = 0, cyFaces = [];
   function cyLoop() {
     cyRaf = 0;
-    if (filter !== 'cyborg' || !cyOn()) return;
+    if (!isFx(filter) || !cyOn()) return;
     const cv = $('cy');
     if (v.videoWidth && $('result').hidden && $('busy').hidden) {
-      const k = Math.min(1, 1280 / v.videoWidth), W = Math.round(v.videoWidth * k), H = Math.round(v.videoHeight * k);
+      const k = Math.min(1, (PIXEL_FX.includes(filter) ? 800 : 1280) / v.videoWidth), W = Math.round(v.videoWidth * k), H = Math.round(v.videoHeight * k);
       if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
       // face tracking on every other frame keeps the preview smooth; drawing still runs every frame
-      if (cyN++ % 2 === 0) cyFaces = window.PBCyborg.detect(v);
-      window.PBCyborg.render(cv.getContext('2d'), v, cyFaces, { sx: 0, sy: 0, sw: v.videoWidth, sh: v.videoHeight }, W, H, performance.now());
+      if (cyN++ % 2 === 0) cyFaces = window.PBFx.detect(v);
+      window.PBFx.render(cv.getContext('2d', { willReadFrequently: PIXEL_FX.includes(filter) }), v, cyFaces, { sx: 0, sy: 0, sw: v.videoWidth, sh: v.videoHeight }, W, H, performance.now(), filter);
     }
     cyRaf = requestAnimationFrame(cyLoop);
   }
@@ -311,17 +315,18 @@
     if (!on && cyRaf) { cancelAnimationFrame(cyRaf); cyRaf = 0; }
   }
   function cyPrepare() {
-    if (!window.PBCyborg || !FILTERS.cyborg) return;
-    window.PBCyborg.load(C.mpBase, C.mpModel).then(() => { if (filter === 'cyborg') cyPreview(true); }).catch(e => {
-      console.warn('Cyborg filter unavailable', e);
-      const b = $('filters').querySelector('[data-key="cyborg"]'); if (b) b.remove();
-      if (filter === 'cyborg') setFilter(C.filters.find(f => f.key !== 'cyborg')?.key || 'none');
+    if (!window.PBFx || !C.filters.some(f => isFx(f.key))) return;
+    window.PBFx.load(C.mpBase, C.mpModel, C.fxBase).then(() => { if (isFx(filter)) cyPreview(true); }).catch(e => {
+      console.warn('Face effects unavailable', e);
+      for (const k of FX_KEYS) { const b = $('filters').querySelector('[data-key="' + k + '"]'); if (b) b.remove(); }
+      if (isFx(filter)) setFilter(C.filters.find(f => !isFx(f.key))?.key || 'none');
     });
   }
   function setFilter(key) {
     filter = FILTERS[key] ? key : 'none';
-    v.style.filter = filter === 'cyborg' ? 'none' : (FILTERS[filter] || 'none');
-    cyPreview(filter === 'cyborg' && cyOn());
+    v.style.filter = isFx(filter) ? 'none' : (FILTERS[filter] || 'none');
+    cyPreview(isFx(filter) && cyOn());
+    if ($('fxNote')) $('fxNote').textContent = FX_NOTE[filter] || '';
     for (const b of $('filters').children) b.setAttribute('aria-checked', String(b.dataset.key === filter));
   }
   function buildFilters() {

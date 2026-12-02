@@ -41,7 +41,13 @@ Without rewrites set `'pretty_urls' => false` in `config.php` (links become `boo
 ## Booth behaviour
 
 - Start screen: live camera, buttons "ფოტო" and "ბუმერანგი", filter chips (applied live).
-- Cyborg filter ("კიბორგი"): live AR effect on every face in the frame (up to 8): half chrome face, panel seams, pink/cyan neon circuits, glowing cyber eye, chrome neck plate and a neon colour grade. Face tracking is Google MediaPipe Face Landmarker (Apache-2.0), served from `assets/vendor/mediapipe/` and `assets/models/`, running on the device (works offline, photos never leave the booth for this). Enable it per event under Admin > event > ფილტრები (existing events need the box ticked). It needs a device with a GPU; the Pixel Slate should handle it, test the live preview with your group size before the event.
+- Face effects (live on screen, applied to every face in the frame, up to 8 people), drawn by `assets/fx.js`:
+  - "კიბორგი" (cyborg): the robot half-face from `assets/fx/terminator.png` is stretched onto half of each face, with a pulsing red eye. Replace that PNG (same layout: half face, transparent background, skin edge on the left) to change the look; if the shape differs, adjust `TEX_MID` / `TEX_EDGE` in `assets/fx.js`.
+  - "ცისარტყელა" (rainbow): big eyes, pink cheeks, and a sparkly rainbow from the mouth when it is open (the booth shows a hint).
+  - "დიდი ღიმილი" (big smile): enlarged mouth.
+  - "კიბერპანკი" (cyberpunk): neon purple/blue colour map with glowing edges, light dots and neon marks on faces.
+  - "მულტფილმი" (cartoon): flat cartoon colours, outlines and big eyes.
+  Face tracking is Google MediaPipe Face Landmarker (Apache-2.0), served from `assets/vendor/mediapipe/` and `assets/models/`, running on the device (works offline, photos never leave the booth for this). Enable each one per event under Admin > event > ფილტრები. Test the live preview on the Pixel Slate with your group size before the event; cyberpunk and cartoon are the heaviest.
 - Photo: countdown, 2 shots, composition, result screen with QR, Print and Start over.
 - Boomerang: 8-30 frames, played forward and back as a looping GIF (no print).
 - After printing the booth returns to the start screen in 5 s; with no touch on the result screen it returns in 30 s (both editable per event).

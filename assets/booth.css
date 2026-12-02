@@ -76,15 +76,15 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 /* slow gradient waves behind the start panel content */
 .start-box{position:relative;overflow:hidden;isolation:isolate}
 .start-box>*:not(.waves){position:relative;z-index:1}
-.waves{position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(120deg,rgba(255,214,200,.35),rgba(236,200,240,.3),rgba(200,205,250,.35));background-size:300% 300%;animation:hue 24s ease-in-out infinite alternate}
+.waves{position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(120deg,rgba(255,214,200,.35),rgba(236,200,240,.3),rgba(200,205,250,.35));background-size:300% 300%;animation:hue 16s ease-in-out infinite alternate}
 .wave{position:absolute;left:0;right:0;bottom:-8%;height:125%;will-change:transform}
 .wave svg{position:absolute;left:0;bottom:0;width:200%;height:100%;will-change:transform;transform:translate3d(0,0,0)}
-.b1{opacity:.55;animation:bob 11s ease-in-out infinite alternate}
-.b2{opacity:.5;animation:bob 14s ease-in-out -4s infinite alternate-reverse}
-.b3{opacity:.6;animation:bob 17s ease-in-out -8s infinite alternate}
-.w1{filter:blur(14px);animation:drift 48s linear infinite}
-.w2{filter:blur(18px);animation:drift 64s linear infinite reverse}
-.w3{filter:blur(10px);animation:drift 80s linear infinite}
+.b1{opacity:.55;animation:bob 7.3s ease-in-out infinite alternate}
+.b2{opacity:.5;animation:bob 9.3s ease-in-out -2.7s infinite alternate-reverse}
+.b3{opacity:.6;animation:bob 11.3s ease-in-out -5.3s infinite alternate}
+.w1{filter:blur(14px);animation:drift 32s linear infinite}
+.w2{filter:blur(18px);animation:drift 43s linear infinite reverse}
+.w3{filter:blur(10px);animation:drift 53s linear infinite}
 @keyframes drift{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
 @keyframes bob{from{transform:translate3d(0,6%,0) scaleY(.92)}to{transform:translate3d(0,-6%,0) scaleY(1.08)}}
 @keyframes hue{from{background-position:0% 50%}to{background-position:100% 50%}}
@@ -94,3 +94,5 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 #pinPanel .pin-box{margin:0;width:min(420px,100%)}
 #pinPanel .row{display:flex;gap:10px;width:100%}
 #pinPanel .row button{flex:1;width:auto}
+.fx-note{margin:10px 0 0;min-height:1.4em;font-size:18px;font-weight:600;color:var(--acc)}
+.fx-note:empty{display:none}
