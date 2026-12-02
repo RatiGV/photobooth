@@ -41,13 +41,13 @@ if ($allowed) {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title><?= e($ev['name']) ?> - გალერეა</title>
-<link rel="stylesheet" href="<?= e(file_url('assets/public.css')) ?>">
+<?= theme_head() ?><link rel="stylesheet" href="<?= e(file_url('assets/public.css')) ?>">
 </head>
 <body>
 <?php if (!$allowed): ?>
 <main class="wrap">
   <form class="card" method="post">
-    <h1><?= e($ev['name']) ?></h1>
+    <div class="brandline"><span class="orb"></span><h1><?= e($ev['name']) ?></h1></div>
     <p class="sub">გალერეა დაცულია პაროლით</p>
     <?= csrf_field() ?>
     <label for="password">პაროლი</label>
@@ -59,7 +59,7 @@ if ($allowed) {
 </main>
 <?php else: ?>
 <main class="wrap">
-  <h1><?= e($ev['name']) ?></h1>
+  <div class="brandline"><span class="orb"></span><h1><?= e($ev['name']) ?></h1></div>
   <p class="sub"><?= $total ?> ფოტო</p>
   <div class="grid">
     <?php foreach ($photos as $p): ?>

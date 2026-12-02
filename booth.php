@@ -30,10 +30,11 @@ if (!booth_is_authorized($ev)) {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title><?= e($ev['name']) ?> - Photo Booth</title>
-<link rel="stylesheet" href="<?= e(file_url('assets/booth.css')) ?>">
+<?= theme_head() ?><link rel="stylesheet" href="<?= e(file_url('assets/booth.css')) ?>">
 </head>
 <body>
 <form class="pin-box" method="post">
+  <span class="orb"></span>
   <h1><?= e($ev['name']) ?></h1>
   <p>შეიყვანე ბუთის PIN ამ მოწყობილობის გასააქტიურებლად</p>
   <?= csrf_field() ?>
@@ -86,7 +87,7 @@ header('Cache-Control: no-cache');
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <meta name="robots" content="noindex">
 <title><?= e($ev['name']) ?> - Photo Booth</title>
-<link rel="stylesheet" href="<?= e(file_url('assets/booth.css')) ?>">
+<?= theme_head() ?><link rel="stylesheet" href="<?= e(file_url('assets/booth.css')) ?>">
 </head>
 <body>
 <div id="stage">
@@ -97,10 +98,11 @@ header('Cache-Control: no-cache');
 </div>
 <section id="start" class="screen"<?= $startBg ? ' style="--start-bg:url(\'' . e($startBg) . '\')"' : '' ?>>
   <div class="start-box">
+    <span class="orb"></span>
     <h1><?= e($ev['start_text'] ?: $ev['name']) ?></h1>
     <div class="modes">
-      <button id="goPhoto" class="big">📸 ფოტო</button>
-      <?php if ($ev['boomerang_enabled']): ?><button id="goBoom" class="big alt">🔁 ბუმერანგი</button><?php endif; ?>
+      <button id="goPhoto" class="big"><span class="ic">📸</span> ფოტო</button>
+      <?php if ($ev['boomerang_enabled']): ?><button id="goBoom" class="big alt"><span class="ic">🔁</span> ბუმერანგი</button><?php endif; ?>
     </div>
     <div id="filters" class="chips" role="radiogroup" aria-label="ფილტრი"></div>
   </div>
@@ -111,8 +113,8 @@ header('Cache-Control: no-cache');
     <img id="out" alt="შენი ფოტო">
     <aside class="side">
       <div id="qrBox"><canvas id="qr" width="260" height="260"></canvas><p>დაასკანერე და გადმოწერე ფოტო</p><p id="qrNote" class="note" hidden>ფოტო ბმულზე გამოჩნდება ინტერნეტის აღდგენისთანავე</p></div>
-      <button id="print" class="big">🖨 ბეჭდვა</button>
-      <button id="again" class="big ghost">↺ თავიდან</button>
+      <button id="print" class="big"><span class="ic">🖨</span> ბეჭდვა</button>
+      <button id="again" class="big ghost"><span class="ic">↺</span> თავიდან</button>
       <p id="resultMsg" class="msg" aria-live="polite"></p>
     </aside>
   </div>

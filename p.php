@@ -10,21 +10,21 @@ header('X-Robots-Tag: noindex');
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title><?= $photo ? e($photo['event_name']) : 'ფოტო' ?> - Smart Academy Photo Booth</title>
-<link rel="stylesheet" href="<?= e(file_url('assets/public.css')) ?>">
+<?= theme_head() ?><link rel="stylesheet" href="<?= e(file_url('assets/public.css')) ?>">
 </head>
 <body>
 <main class="wrap center">
 <?php if (!$photo): ?>
-  <h1>ფოტო ჯერ არ არის მზად</h1>
+  <div class="brandline"><span class="orb"></span><h1>ფოტო ჯერ არ არის მზად</h1></div>
   <p class="sub">თუ ახლახან გადაიღე, ფოტო რამდენიმე წუთში გამოჩნდება. სცადე გვერდის განახლება.</p>
   <button class="btn" onclick="location.reload()">განახლება</button>
 <?php else: ?>
-  <h1><?= e($photo['event_name']) ?></h1>
+  <div class="brandline"><span class="orb"></span><h1><?= e($photo['event_name']) ?></h1></div>
   <p class="sub">Smart Academy Photo Booth</p>
   <img class="photo" src="<?= e(base_url($photo['file_path'])) ?>" alt="ფოტო">
   <div class="actions">
-    <a class="btn" href="<?= e(base_url('dl.php?c=' . $photo['code'])) ?>">⬇ გადმოწერა</a>
-    <button class="btn ghost" id="share" hidden>↗ გაზიარება</button>
+    <a class="btn" href="<?= e(base_url('dl.php?c=' . $photo['code'])) ?>"><span class="ic">⬇</span> გადმოწერა</a>
+    <button class="btn ghost" id="share" hidden><span class="ic">↗</span> გაზიარება</button>
   </div>
   <script>
   (function(){var b=document.getElementById('share');if(!navigator.share)return;b.hidden=false;b.onclick=function(){navigator.share({title:document.title,url:location.href}).catch(function(){})};})();

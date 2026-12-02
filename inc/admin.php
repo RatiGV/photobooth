@@ -22,6 +22,8 @@ function flash(?string $msg = null): ?string
 function admin_header(string $title): void
 {
     $msg = flash();
+    $cur = basename((string)($_SERVER['SCRIPT_NAME'] ?? ''));
+    $act = fn(array $pages): string => in_array($cur, $pages, true) ? ' class="active"' : '';
     ?><!DOCTYPE html>
 <html lang="ka">
 <head>
@@ -29,16 +31,16 @@ function admin_header(string $title): void
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title><?= e($title) ?> - Photo Booth Admin</title>
-<link rel="stylesheet" href="<?= e(file_url('assets/admin.css')) ?>">
+<?= theme_head() ?><link rel="stylesheet" href="<?= e(file_url('assets/admin.css')) ?>">
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="<?= e(base_url('admin/')) ?>">📸 Photo Booth</a>
+  <a class="brand" href="<?= e(base_url('admin/')) ?>"><span class="orb"></span>Photo Booth</a>
   <?php if (!empty($_SESSION['pb_admin'])): ?>
   <nav>
-    <a href="<?= e(base_url('admin/')) ?>">ღონისძიებები</a>
-    <a href="<?= e(base_url('admin/event.php')) ?>">+ ახალი</a>
-    <a href="<?= e(base_url('admin/password.php')) ?>">პაროლი</a>
+    <a href="<?= e(base_url('admin/')) ?>"<?= $act(['index.php', 'photos.php']) ?: (!empty($_GET['id']) ? $act(['event.php']) : '') ?>><span class="ic">▦</span>ღონისძიებები</a>
+    <a href="<?= e(base_url('admin/event.php')) ?>"<?= empty($_GET['id']) ? $act(['event.php']) : '' ?>><span class="ic">＋</span>ღონისძიება</a>
+    <a href="<?= e(base_url('admin/password.php')) ?>"<?= $act(['password.php']) ?>><span class="ic">⚿</span>პაროლი</a>
     <form method="post" action="<?= e(base_url('admin/logout.php')) ?>"><?= csrf_field() ?><button class="link">გასვლა</button></form>
   </nav>
   <?php endif; ?>

@@ -176,6 +176,11 @@ function event_filter_keys(array $ev): array
     $keys = array_values(array_filter(array_map('trim', explode(',', (string)$ev['filters'])), fn($k) => isset($all[$k])));
     return $keys ?: ['none'];
 }
+// Font + shared design tokens, printed inside every page <head> before the page stylesheet.
+function theme_head(): string
+{
+    return '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' . "\n" . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@300;400;500;600&amp;family=Poppins:wght@300;400;500;600&amp;display=swap">' . "\n" . '<link rel="stylesheet" href="' . e(file_url('assets/theme.css')) . '">' . "\n";
+}
 function file_url(?string $rel): ?string
 {
     if (!$rel) {

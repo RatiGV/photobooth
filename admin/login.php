@@ -18,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 admin_header('შესვლა');
 ?>
 <form class="card narrow" method="post">
-  <h1>ადმინ პანელი</h1>
+  <h1><span class="orb"></span>ადმინ პანელი</h1>
   <?= csrf_field() ?>
   <label for="password">პაროლი</label>
   <input id="password" name="password" type="password" required autofocus>
