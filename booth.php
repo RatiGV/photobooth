@@ -98,7 +98,11 @@ header('Cache-Control: no-cache');
 </div>
 <section id="start" class="screen"<?= $startBg ? ' style="--start-bg:url(\'' . e($startBg) . '\')"' : '' ?>>
   <div class="start-box">
-    <span class="orb"></span>
+    <div class="waves" aria-hidden="true">
+      <svg class="w1" viewBox="0 0 2880 200" preserveAspectRatio="none"><path d="M0,110 Q360,40 720,110 T1440,110 T2160,110 T2880,110 V200 H0 Z"/></svg>
+      <svg class="w2" viewBox="0 0 2880 200" preserveAspectRatio="none"><path d="M0,130 Q360,70 720,130 T1440,130 T2160,130 T2880,130 V200 H0 Z"/></svg>
+      <svg class="w3" viewBox="0 0 2880 200" preserveAspectRatio="none"><path d="M0,150 Q360,100 720,150 T1440,150 T2160,150 T2880,150 V200 H0 Z"/></svg>
+    </div>
     <h1><?= e($ev['start_text'] ?: $ev['name']) ?></h1>
     <div class="modes">
       <button id="goPhoto" class="big"><span class="ic">📸</span> ფოტო</button>

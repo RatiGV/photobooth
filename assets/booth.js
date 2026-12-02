@@ -207,6 +207,9 @@
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   }
+  function blobToDataURL(blob) {
+    return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => rej(fr.error); fr.readAsDataURL(blob); });
+  }
   function drawQR(text) {
     const q = qrcode(0, 'M'); q.addData(text); q.make();
     const n = q.getModuleCount(), cv = $('qr'), x = cv.getContext('2d'), quiet = 2;
@@ -216,7 +219,8 @@
   }
   async function finish(r) {
     const code = newCode();
-    current = { ...r, code, url: URL.createObjectURL(r.blob), printed: false };
+    // data: URL, not blob: - the site's Content-Security-Policy allows img-src data: but not blob:
+    current = { ...r, code, url: await blobToDataURL(r.blob), printed: false };
     await Q.add({ op: 'upload', code, kind: r.kind, filter, takenAt: Date.now(), blob: r.blob, ext: r.ext });
     if (C.saveToDevice) saveLocal(r.blob, C.slug + '-' + code + '.' + r.ext);
     $('out').src = current.url;
@@ -237,7 +241,6 @@
   }
   function reset() {
     clearTimeout(idleT); clearTimeout(backT);
-    if (current) { const u = current.url; setTimeout(() => URL.revokeObjectURL(u), 5000); }
     current = null; busy = false;
     $('printArea').innerHTML = '';
     hint(''); $('count').textContent = '';
