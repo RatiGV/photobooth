@@ -139,7 +139,7 @@
   function compose(shots) {
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const x = c.getContext('2d');
-    if (assets.bg) drawCover(x, assets.bg, W, H); else { x.fillStyle = '#0d1630'; x.fillRect(0, 0, W, H); }
+    if (assets.bg) drawCover(x, assets.bg, W, H); else { const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#3f9ff2'); g.addColorStop(0.45, '#5a82f3'); g.addColorStop(0.75, '#9b6cf2'); g.addColorStop(1, '#c06ef0'); x.fillStyle = g; x.fillRect(0, 0, W, H); }
     shots.forEach((s, i) => { const p = SLOTS[i]; x.fillStyle = '#fff'; x.fillRect(p.x - 8, p.y - 8, SW + 16, SH + 16); x.drawImage(s, p.x, p.y); });
     const by = SLOTS[1].y + SH + 16, bh = H - by;
     const txt = (C.footerText || '').trim();
