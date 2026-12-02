@@ -8,7 +8,7 @@ if ($id && !$ev) {
     exit('Event not found');
 }
 $filters = pb_filters();
-$defaults = ['name' => '', 'slug' => '', 'start_text' => 'დააჭირე ღილაკს და გაიღიმე!', 'footer_text' => 'Graduation 2026', 'footer_color' => '#ffffff', 'countdown_seconds' => 3, 'between_seconds' => 2, 'after_print_seconds' => 5, 'idle_seconds' => 30, 'print_copies' => 1, 'print_mode' => 'browser', 'epson_email' => '', 'filters' => implode(',', array_keys($filters)), 'default_filter' => 'none', 'boomerang_enabled' => 1, 'boomerang_frames' => 16, 'mirror_output' => 0, 'save_to_device' => 1, 'is_active' => 1, 'background_file' => null, 'logo_file' => null, 'start_bg_file' => null, 'gallery_password_hash' => null];
+$defaults = ['name' => '', 'slug' => '', 'start_text' => 'დააჭირე ღილაკს და გაიღიმე!', 'footer_text' => 'Graduation 2026', 'footer_color' => '#ffffff', 'countdown_seconds' => 3, 'between_seconds' => 2, 'after_print_seconds' => 5, 'idle_seconds' => 30, 'print_copies' => 1, 'print_mode' => 'browser', 'epson_email' => '', 'filters' => implode(',', array_keys($filters)), 'default_filter' => 'none', 'boomerang_enabled' => 1, 'boomerang_frames' => 16, 'mirror_output' => 0, 'save_to_device' => 1, 'is_active' => 1, 'background_file' => null, 'logo_file' => null, 'start_bg_file' => null, 'gallery_password_hash' => null, 'booth_pin_hash' => null, 'settings_pin_enabled' => 0, 'settings_pin_hash' => null];
 $data = $ev ?: $defaults;
 $error = '';
 $clamp = fn($v, int $min, int $max): int => max($min, min($max, (int)$v));
@@ -40,6 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'mirror_output' => isset($_POST['mirror_output']) ? 1 : 0,
         'save_to_device' => isset($_POST['save_to_device']) ? 1 : 0,
         'is_active' => isset($_POST['is_active']) ? 1 : 0,
+        'settings_pin_enabled' => isset($_POST['settings_pin_enabled']) ? 1 : 0,
     ];
     if (!in_array($in['default_filter'], explode(',', $in['filters']), true)) {
         $in['default_filter'] = explode(',', $in['filters'])[0];
@@ -47,6 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $data = array_merge($data, $in);
     $galleryPass = (string)($_POST['gallery_password'] ?? '');
     $boothPin = trim((string)($_POST['booth_pin'] ?? ''));
+    $settingsPin = trim((string)($_POST['settings_pin'] ?? ''));
     $dupe = db()->prepare('SELECT id FROM pb_events WHERE slug = ? AND id <> ?');
     $dupe->execute([$in['slug'], $ev['id'] ?? 0]);
     if ($in['name'] === '') {
@@ -65,6 +67,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'ბუთის PIN: 4-8 ციფრი';
     } elseif (!$ev && $boothPin === '') {
         $error = 'მიუთითე ბუთის PIN';
+    } elseif ($settingsPin !== '' && !preg_match('/^\d{4,8}$/', $settingsPin)) {
+        $error = 'პარამეტრების PIN: 4-8 ციფრი';
+    } elseif ($in['settings_pin_enabled'] && $settingsPin === '' && empty($ev['settings_pin_hash'])) {
+        $error = 'პარამეტრების PIN-ის ჩასართავად ჯერ მიუთითე PIN';
     }
     if ($error === '') {
         try {
@@ -87,6 +93,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             if ($boothPin !== '') {
                 $pdo->prepare('UPDATE pb_events SET booth_pin_hash = ? WHERE id = ?')->execute([password_hash($boothPin, PASSWORD_DEFAULT), $eventId]);
+            }
+            if ($settingsPin !== '') {
+                $salt = bin2hex(random_bytes(16));
+                $pdo->prepare('UPDATE pb_events SET settings_pin_salt = ?, settings_pin_hash = ? WHERE id = ?')->execute([$salt, hash('sha256', $salt . $settingsPin), $eventId]);
             }
             $old = $ev ?: [];
             foreach (['background_file' => 'background', 'logo_file' => 'logo', 'start_bg_file' => 'start'] as $col => $name) {
@@ -198,6 +208,15 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
     </div>
     <label class="check"><input type="checkbox" name="save_to_device"<?= $chk($data['save_to_device']) ?>> ფოტოს შენახვა ბუთის მოწყობილობაზეც (Downloads)</label>
     <label class="check"><input type="checkbox" name="mirror_output"<?= $chk($data['mirror_output']) ?>> საბოლოო ფოტო სარკისებური (ეკრანზე გამოსახულება ყოველთვის სარკისებურია)</label>
+  </section>
+  <section class="card">
+    <h2>ბუთის პარამეტრების PIN (⚙ ღილაკი ბუთზე)</h2>
+    <label class="check"><input type="checkbox" name="settings_pin_enabled"<?= $chk($data['settings_pin_enabled']) ?>> ჩართული: ⚙ პარამეტრები იხსნება მხოლოდ PIN-ით</label>
+    <div class="grid2">
+      <div><label for="settings_pin">ახალი PIN (4-8 ციფრი)</label><input id="settings_pin" name="settings_pin" type="text" inputmode="numeric" pattern="\d{4,8}" autocomplete="off" placeholder="<?= !empty($data['settings_pin_hash']) ? 'დაყენებულია, ცარიელი = არ შეიცვლება' : 'მაგ. 1234' ?>"></div>
+      <div><label>სტატუსი</label><p class="tag<?= !empty($data['settings_pin_hash']) && $data['settings_pin_enabled'] ? ' on' : '' ?>"><?= empty($data['settings_pin_hash']) ? 'PIN არ არის დაყენებული' : ($data['settings_pin_enabled'] ? 'PIN დაყენებულია და ჩართულია' : 'PIN დაყენებულია, გათიშულია') ?></p></div>
+    </div>
+    <small>ცვლილება ბუთზე აისახება გვერდის განახლების შემდეგ.</small>
   </section>
   <div class="form-actions"><button class="btn" type="submit">შენახვა</button><a class="btn ghost" href="<?= e(base_url('admin/')) ?>">გაუქმება</a></div>
 </form>

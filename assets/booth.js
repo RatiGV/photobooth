@@ -302,7 +302,29 @@
   $('print').addEventListener('click', doPrint);
   $('again').addEventListener('click', reset);
   $('result').addEventListener('pointerdown', () => { if (!current || !current.printed) armIdle(); });
-  $('gear').addEventListener('click', () => { $('settings').hidden = false; listCams(); });
+  /* ---------- settings panel (optional PIN) ---------- */
+  let pinFails = 0, pinLockUntil = 0;
+  async function sha256hex(text) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
+  }
+  function openSettings() { $('pinPanel').hidden = true; $('settings').hidden = false; listCams(); }
+  function closePin() { $('pinPanel').hidden = true; $('setPin').value = ''; $('setPinErr').hidden = true; }
+  $('gear').addEventListener('click', () => {
+    if (!C.settingsPin) return openSettings();
+    $('pinPanel').hidden = false; $('setPinErr').hidden = true; $('setPin').value = ''; $('setPin').focus();
+  });
+  $('pinCancel').addEventListener('click', closePin);
+  $('pinForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const err = $('setPinErr'), now = Date.now();
+    if (now < pinLockUntil) { err.textContent = 'სცადე ' + Math.ceil((pinLockUntil - now) / 1000) + ' წამში'; err.hidden = false; return; }
+    const ok = (await sha256hex(C.settingsPin.salt + $('setPin').value)) === C.settingsPin.hash;
+    if (ok) { pinFails = 0; $('setPin').value = ''; openSettings(); return; }
+    pinFails++;
+    if (pinFails >= 3) { pinLockUntil = now + 30000; pinFails = 0; }
+    err.textContent = 'PIN არასწორია'; err.hidden = false; $('setPin').value = ''; $('setPin').focus();
+  });
   $('closeSet').addEventListener('click', () => { $('settings').hidden = true; });
   $('fs').addEventListener('click', goFullscreen);
   $('flushNow').addEventListener('click', flush);

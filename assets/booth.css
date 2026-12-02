@@ -71,13 +71,24 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
   #printArea img{width:89mm;height:127mm;display:block;page-break-after:always;break-after:page}
   #printArea img:last-child{page-break-after:auto;break-after:auto}
 }
-/* slow colourful waves behind the start panel content */
+/* slow gradient waves behind the start panel content */
 .start-box{position:relative;overflow:hidden;isolation:isolate}
 .start-box>*:not(.waves){position:relative;z-index:1}
-.waves{position:absolute;inset:0;z-index:0;pointer-events:none}
-.waves svg{position:absolute;left:0;bottom:0;width:200%;height:100%;will-change:transform}
-.waves .w1{fill:rgba(247,160,138,.32);animation:wave 26s linear infinite}
-.waves .w2{fill:rgba(243,166,200,.30);animation:wave 34s linear infinite reverse}
-.waves .w3{fill:rgba(185,163,240,.32);animation:wave 42s linear infinite}
-@keyframes wave{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-@media (prefers-reduced-motion:reduce){.waves svg{animation:none}}
+.waves{position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(120deg,rgba(255,214,200,.35),rgba(236,200,240,.3),rgba(200,205,250,.35));background-size:300% 300%;animation:hue 24s ease-in-out infinite alternate}
+.wave{position:absolute;left:0;right:0;bottom:-8%;height:125%;will-change:transform}
+.wave svg{position:absolute;left:0;bottom:0;width:200%;height:100%;will-change:transform;transform:translate3d(0,0,0)}
+.b1{opacity:.55;animation:bob 11s ease-in-out infinite alternate}
+.b2{opacity:.5;animation:bob 14s ease-in-out -4s infinite alternate-reverse}
+.b3{opacity:.6;animation:bob 17s ease-in-out -8s infinite alternate}
+.w1{filter:blur(14px);animation:drift 48s linear infinite}
+.w2{filter:blur(18px);animation:drift 64s linear infinite reverse}
+.w3{filter:blur(10px);animation:drift 80s linear infinite}
+@keyframes drift{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
+@keyframes bob{from{transform:translate3d(0,6%,0) scaleY(.92)}to{transform:translate3d(0,-6%,0) scaleY(1.08)}}
+@keyframes hue{from{background-position:0% 50%}to{background-position:100% 50%}}
+@media (prefers-reduced-motion:reduce){.waves,.wave,.wave svg{animation:none}}
+#pinPanel{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:rgba(240,236,242,.45);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#pinPanel[hidden]{display:none}
+#pinPanel .pin-box{margin:0;width:min(420px,100%)}
+#pinPanel .row{display:flex;gap:10px;width:100%}
+#pinPanel .row button{flex:1;width:auto}

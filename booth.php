@@ -77,6 +77,8 @@ $conf = [
     'boomFrames' => max(8, min(30, (int)$ev['boomerang_frames'])),
     'mirrorOutput' => (bool)$ev['mirror_output'],
     'saveToDevice' => (bool)$ev['save_to_device'],
+    // Checked on the device (works offline); this page is only served to authorized booth devices.
+    'settingsPin' => $ev['settings_pin_enabled'] && $ev['settings_pin_hash'] ? ['salt' => $ev['settings_pin_salt'], 'hash' => $ev['settings_pin_hash']] : null,
 ];
 $startBg = file_url($ev['start_bg_file']);
 header('Cache-Control: no-cache');
@@ -99,9 +101,14 @@ header('Cache-Control: no-cache');
 <section id="start" class="screen"<?= $startBg ? ' style="--start-bg:url(\'' . e($startBg) . '\')"' : '' ?>>
   <div class="start-box">
     <div class="waves" aria-hidden="true">
-      <svg class="w1" viewBox="0 0 2880 200" preserveAspectRatio="none"><path d="M0,110 Q360,40 720,110 T1440,110 T2160,110 T2880,110 V200 H0 Z"/></svg>
-      <svg class="w2" viewBox="0 0 2880 200" preserveAspectRatio="none"><path d="M0,130 Q360,70 720,130 T1440,130 T2160,130 T2880,130 V200 H0 Z"/></svg>
-      <svg class="w3" viewBox="0 0 2880 200" preserveAspectRatio="none"><path d="M0,150 Q360,100 720,150 T1440,150 T2160,150 T2880,150 V200 H0 Z"/></svg>
+      <svg width="0" height="0" style="position:absolute"><defs>
+        <linearGradient id="wg1" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="2880" y2="0"><stop offset="0" stop-color="#f9a58c"/><stop offset=".17" stop-color="#f6a3c9"/><stop offset=".33" stop-color="#b9a5f2"/><stop offset=".5" stop-color="#f9a58c"/><stop offset=".67" stop-color="#f6a3c9"/><stop offset=".83" stop-color="#b9a5f2"/><stop offset="1" stop-color="#f9a58c"/></linearGradient>
+        <linearGradient id="wg2" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="2880" y2="0"><stop offset="0" stop-color="#c3a8f5"/><stop offset=".17" stop-color="#ffc3a6"/><stop offset=".33" stop-color="#f4a0bd"/><stop offset=".5" stop-color="#c3a8f5"/><stop offset=".67" stop-color="#ffc3a6"/><stop offset=".83" stop-color="#f4a0bd"/><stop offset="1" stop-color="#c3a8f5"/></linearGradient>
+        <linearGradient id="wg3" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="2880" y2="0"><stop offset="0" stop-color="#ffb8a0"/><stop offset=".17" stop-color="#d7a9f0"/><stop offset=".33" stop-color="#9fb7f5"/><stop offset=".5" stop-color="#ffb8a0"/><stop offset=".67" stop-color="#d7a9f0"/><stop offset=".83" stop-color="#9fb7f5"/><stop offset="1" stop-color="#ffb8a0"/></linearGradient>
+      </defs></svg>
+      <div class="wave b1"><svg class="w1" viewBox="0 0 2880 200" preserveAspectRatio="none"><path fill="url(#wg1)" d="M0,100 C240,40 480,40 720,100 S1200,160 1440,100 S1920,40 2160,100 S2640,160 2880,100 V200 H0 Z"/></svg></div>
+      <div class="wave b2"><svg class="w2" viewBox="0 0 2880 200" preserveAspectRatio="none"><path fill="url(#wg2)" d="M0,125 C240,75 480,75 720,125 S1200,175 1440,125 S1920,75 2160,125 S2640,175 2880,125 V200 H0 Z"/></svg></div>
+      <div class="wave b3"><svg class="w3" viewBox="0 0 2880 200" preserveAspectRatio="none"><path fill="url(#wg3)" d="M0,150 C240,110 480,110 720,150 S1200,190 1440,150 S1920,110 2160,150 S2640,190 2880,150 V200 H0 Z"/></svg></div>
     </div>
     <h1><?= e($ev['start_text'] ?: $ev['name']) ?></h1>
     <div class="modes">
@@ -131,6 +138,15 @@ header('Cache-Control: no-cache');
   <select id="cam"></select>
   <p class="note">დანარჩენი პარამეტრები იმართება ადმინ პანელიდან.</p>
   <div class="row"><button id="fs" class="ghost">სრული ეკრანი</button><button id="flushNow" class="ghost">რიგის ატვირთვა</button><button id="closeSet">დახურვა</button></div>
+</div>
+<div id="pinPanel" hidden>
+  <form id="pinForm" class="pin-box">
+    <h1>პარამეტრები</h1>
+    <p>შეიყვანე პარამეტრების PIN</p>
+    <input id="setPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="PIN">
+    <p id="setPinErr" class="pin-err" hidden></p>
+    <div class="row"><button type="button" id="pinCancel" class="ghost">გაუქმება</button><button type="submit">გახსნა</button></div>
+  </form>
 </div>
 <div id="printArea"></div>
 <script>window.PB=<?= json_encode($conf, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;</script>
