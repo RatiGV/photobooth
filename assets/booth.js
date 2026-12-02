@@ -128,6 +128,12 @@
     const vw = v.videoWidth || 1280, vh = v.videoHeight || 720, r = w / h;
     let sw = vw, sh = vw / r; if (sh > vh) { sh = vh; sw = vh * r; }
     if (C.mirrorOutput) { x.translate(w, 0); x.scale(-1, 1); }
+    if (filter === 'cyborg' && cyOn()) {
+      const P = window.PBCyborg; let faces = P.detect(v);
+      if (!faces.length) { P.warm(v); faces = P.detect(v); }
+      P.render(x, v, faces, { sx: (vw - sw) / 2, sy: (vh - sh) / 2, sw, sh }, w, h, performance.now());
+      return c;
+    }
     x.filter = FILTERS[filter] || 'none';
     x.drawImage(v, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, w, h);
     return c;
@@ -282,9 +288,40 @@
     if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
   }
   /* ---------- UI ---------- */
+  /* ---------- cyborg AR filter: live preview on a canvas over the video ---------- */
+  const cyOn = () => !!(window.PBCyborg && window.PBCyborg.ready);
+  let cyRaf = 0, cyN = 0, cyFaces = [];
+  function cyLoop() {
+    cyRaf = 0;
+    if (filter !== 'cyborg' || !cyOn()) return;
+    const cv = $('cy');
+    if (v.videoWidth && $('result').hidden && $('busy').hidden) {
+      const k = Math.min(1, 1280 / v.videoWidth), W = Math.round(v.videoWidth * k), H = Math.round(v.videoHeight * k);
+      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+      // face tracking on every other frame keeps the preview smooth; drawing still runs every frame
+      if (cyN++ % 2 === 0) cyFaces = window.PBCyborg.detect(v);
+      window.PBCyborg.render(cv.getContext('2d'), v, cyFaces, { sx: 0, sy: 0, sw: v.videoWidth, sh: v.videoHeight }, W, H, performance.now());
+    }
+    cyRaf = requestAnimationFrame(cyLoop);
+  }
+  function cyPreview(on) {
+    $('cy').hidden = !on;
+    v.style.opacity = on ? '0' : '';
+    if (on && !cyRaf) cyRaf = requestAnimationFrame(cyLoop);
+    if (!on && cyRaf) { cancelAnimationFrame(cyRaf); cyRaf = 0; }
+  }
+  function cyPrepare() {
+    if (!window.PBCyborg || !FILTERS.cyborg) return;
+    window.PBCyborg.load(C.mpBase, C.mpModel).then(() => { if (filter === 'cyborg') cyPreview(true); }).catch(e => {
+      console.warn('Cyborg filter unavailable', e);
+      const b = $('filters').querySelector('[data-key="cyborg"]'); if (b) b.remove();
+      if (filter === 'cyborg') setFilter(C.filters.find(f => f.key !== 'cyborg')?.key || 'none');
+    });
+  }
   function setFilter(key) {
     filter = FILTERS[key] ? key : 'none';
-    v.style.filter = FILTERS[filter] || 'none';
+    v.style.filter = filter === 'cyborg' ? 'none' : (FILTERS[filter] || 'none');
+    cyPreview(filter === 'cyborg' && cyOn());
     for (const b of $('filters').children) b.setAttribute('aria-checked', String(b.dataset.key === filter));
   }
   function buildFilters() {
@@ -336,6 +373,7 @@
     await Q.open();
     updateStatus();
     startCam(store.get('pb_cam'));
+    cyPrepare();
     flush();
     setInterval(flush, 60000);
     if ('serviceWorker' in navigator) navigator.serviceWorker.register(C.sw).catch(() => {});

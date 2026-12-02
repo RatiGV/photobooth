@@ -168,6 +168,8 @@ function pb_filters(): array
         'cool' => ['ცივი', 'saturate(1.1) hue-rotate(12deg) brightness(1.03)'],
         'vivid' => ['მკვეთრი', 'saturate(1.5) contrast(1.1)'],
         'soft' => ['რბილი', 'brightness(1.08) contrast(0.9) saturate(0.9)'],
+        // AR effect drawn by assets/cyborg.js (face tracking), not a CSS filter
+        'cyborg' => ['კიბორგი', 'none'],
     ];
 }
 function event_filter_keys(array $ev): array

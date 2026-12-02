@@ -3,7 +3,9 @@ html,body{margin:0;height:100%;background:var(--page);color:var(--ink);font:18px
 body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--backdrop)}
 .glass,button,#qrBox,#status,#settings,.pin-box,.start-box{background:var(--glass);border:2px solid var(--glass-line);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
 #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
-video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+video,#cy{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#cy{position:absolute;inset:0}
+#cy[hidden]{display:none}
 #count{position:absolute;width:min(42vw,42vh);aspect-ratio:1;display:grid;place-items:center;font-size:min(26vw,26vh);font-weight:300;line-height:1;border-radius:50%;pointer-events:none;color:var(--ink)}
 #count:not(:empty){background:rgba(255,255,255,.55);border:3px solid var(--glass-line);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .4s}

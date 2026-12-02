@@ -77,6 +77,8 @@ $conf = [
     'boomFrames' => max(8, min(30, (int)$ev['boomerang_frames'])),
     'mirrorOutput' => (bool)$ev['mirror_output'],
     'saveToDevice' => (bool)$ev['save_to_device'],
+    'mpBase' => base_url('assets/vendor/mediapipe/'),
+    'mpModel' => base_url('assets/models/face_landmarker.task'),
     // Checked on the device (works offline); this page is only served to authorized booth devices.
     'settingsPin' => $ev['settings_pin_enabled'] && $ev['settings_pin_hash'] ? ['salt' => $ev['settings_pin_salt'], 'hash' => $ev['settings_pin_hash']] : null,
 ];
@@ -94,6 +96,7 @@ header('Cache-Control: no-cache');
 <body>
 <div id="stage">
   <video id="v" autoplay playsinline muted></video>
+  <canvas id="cy" hidden></canvas>
   <div id="count" aria-live="assertive"></div>
   <div id="flash"></div>
   <div id="hint"></div>
@@ -152,6 +155,7 @@ header('Cache-Control: no-cache');
 <script>window.PB=<?= json_encode($conf, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;</script>
 <script src="<?= e(file_url('assets/vendor/qrcode.js')) ?>"></script>
 <script src="<?= e(file_url('assets/gifenc.js')) ?>"></script>
+<?php if (in_array('cyborg', $keys, true)): ?><script src="<?= e(file_url('assets/cyborg.js')) ?>"></script><?php endif; ?>
 <script src="<?= e(file_url('assets/booth.js')) ?>"></script>
 </body>
 </html>

@@ -1,5 +1,7 @@
 Options -Indexes
 DirectoryIndex index.php
+AddType application/wasm .wasm
+AddType application/octet-stream .task
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteRule ^booth/([a-z0-9-]+)/?$ booth.php?e=$1 [QSA,L]
