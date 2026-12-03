@@ -3,3 +3,5 @@ photos/*
 !photos/.htaccess
 uploads/*
 !uploads/.htaccess
+__pycache__/
+*.pyc
