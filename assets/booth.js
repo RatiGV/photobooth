@@ -188,7 +188,7 @@
         await countdown(C.countdown);
         shots.push(grab(SW, SH));
         await flashFx();
-        if (k === 0 && C.between > 0) { hint('მომზადდი მეორე ფოტოსთვის!'); await sleep(C.between * 1000); }
+        if (k === 0 && C.between > 0) { hint('მოემზადე!'); await sleep(C.between * 1000); }
       }
       hint(''); $('busyText').textContent = 'მზადდება...'; show('busy');
       const canvas = compose(shots);
