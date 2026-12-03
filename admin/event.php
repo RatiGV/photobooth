@@ -222,7 +222,7 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
     <label>დამხმარის დაყენების ბრძანება (Linux Terminal-ში, ბუთის მოწყობილობაზე)</label>
     <div class="copy-row"><input readonly value="<?= e($cmd) ?>"><button class="btn small" type="button" data-copy="<?= e($cmd) ?>">კოპირება</button></div>
     <?php endif; ?>
-    <small>USB რეჟიმისთვის ბუთის მოწყობილობაზე უნდა იყოს დაყენებული ბეჭდვის დამხმარე: ინსტრუქცია <a href="<?= e(base_url('tools/print-agent/')) ?>" target="_blank">tools/print-agent</a>. იგივე ტოკენი ჩაწერე დამხმარის დაყენებისას.</small>
+    <small>USB რეჟიმისთვის ბუთის მოწყობილობაზე უნდა იყოს დაყენებული ბეჭდვის დამხმარე: ინსტრუქცია <a href="<?= e(base_url('tools/print-agent/index.html')) ?>" target="_blank">tools/print-agent</a>. იგივე ტოკენი ჩაწერე დამხმარის დაყენებისას.</small>
     <label class="check"><input type="checkbox" name="save_to_device"<?= $chk($data['save_to_device']) ?>> ფოტოს შენახვა ბუთის მოწყობილობაზეც (Downloads)</label>
     <label class="check"><input type="checkbox" name="mirror_output"<?= $chk($data['mirror_output']) ?>> საბოლოო ფოტო სარკისებური (ეკრანზე გამოსახულება ყოველთვის სარკისებურია)</label>
   </section>
