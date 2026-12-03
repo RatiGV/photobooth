@@ -122,7 +122,17 @@
     }
   }
   /* ---------- capture and compose ---------- */
+  // Brightness from admin, separately for photos and boomerang (1.2 = +20%); the live preview shows the active one.
+  const B_PHOTO = typeof C.brightness === 'number' ? C.brightness : 1.2;
+  const B_GIF = typeof C.gifBrightness === 'number' ? C.gifBrightness : 1.2;
+  let BRIGHTNESS = B_PHOTO;
+  function previewBrightness(b) { BRIGHTNESS = b; applyPreviewFilter(); }
   function grab(w, h) {
+    const raw = grabRaw(w, h), c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d'); x.filter = 'brightness(' + BRIGHTNESS + ')'; x.drawImage(raw, 0, 0);
+    return c;
+  }
+  function grabRaw(w, h) {
     const c = document.createElement('canvas'); c.width = w; c.height = h;
     const x = c.getContext('2d');
     const vw = v.videoWidth || 1280, vh = v.videoHeight || 720, r = w / h;
@@ -170,7 +180,7 @@
   }
   async function runPhoto() {
     if (busy || !v.videoWidth) return;
-    busy = true; goFullscreen(); show(null);
+    busy = true; goFullscreen(); show(null); previewBrightness(B_PHOTO);
     try {
       const shots = [];
       for (let k = 0; k < 2; k++) {
@@ -188,7 +198,7 @@
   }
   async function runBoomerang() {
     if (busy || !v.videoWidth) return;
-    busy = true; goFullscreen(); show(null);
+    busy = true; goFullscreen(); show(null); previewBrightness(B_GIF);
     try {
       hint('ბუმერანგი - იმოძრავე!');
       await countdown(C.countdown);
@@ -247,6 +257,7 @@
   }
   function reset() {
     clearTimeout(idleT); clearTimeout(backT);
+    previewBrightness(B_PHOTO);
     current = null; busy = false;
     $('printArea').innerHTML = '';
     hint(''); $('count').textContent = '';
@@ -274,7 +285,7 @@
   // Silent USB printing through the local print helper (tools/print-agent) on the booth device.
   async function agentPrint() {
     try {
-      const r = await fetch(C.agentUrl + '/print?copies=' + C.printCopies, { method: 'POST', headers: { 'Content-Type': 'image/jpeg', 'X-PB-Token': C.agentToken }, body: current.blob });
+      const r = await fetch(C.agentUrl + '/print?copies=' + C.printCopies + '&quality=' + encodeURIComponent(C.printQuality || 'high'), { method: 'POST', headers: { 'Content-Type': 'image/jpeg', 'X-PB-Token': C.agentToken }, body: current.blob });
       if (!r.ok) { console.warn('Print helper error', r.status, await r.text().catch(() => '')); return false; }
       await Q.add({ op: 'printed', code: current.code, n: C.printCopies });
       return true;
@@ -340,9 +351,14 @@
       if (isFx(filter)) setFilter(C.filters.find(f => !isFx(f.key))?.key || 'none');
     });
   }
+  function applyPreviewFilter() {
+    const css = FILTERS[filter] && FILTERS[filter] !== 'none' && !isFx(filter) ? ' ' + FILTERS[filter] : '';
+    v.style.filter = 'brightness(' + BRIGHTNESS + ')' + css;
+    $('cy').style.filter = 'brightness(' + BRIGHTNESS + ')';
+  }
   function setFilter(key) {
     filter = FILTERS[key] ? key : 'none';
-    v.style.filter = isFx(filter) ? 'none' : (FILTERS[filter] || 'none');
+    applyPreviewFilter();
     cyPreview(isFx(filter) && cyOn());
     if ($('fxNote')) $('fxNote').textContent = FX_NOTE[filter] || '';
     for (const b of $('filters').children) b.setAttribute('aria-checked', String(b.dataset.key === filter));

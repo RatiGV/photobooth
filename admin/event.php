@@ -8,7 +8,7 @@ if ($id && !$ev) {
     exit('Event not found');
 }
 $filters = pb_filters();
-$defaults = ['name' => '', 'slug' => '', 'start_text' => 'დააჭირე ღილაკს და გაიღიმე!', 'footer_text' => 'Graduation 2026', 'footer_color' => '#ffffff', 'countdown_seconds' => 3, 'between_seconds' => 2, 'after_print_seconds' => 5, 'idle_seconds' => 30, 'print_copies' => 1, 'print_mode' => 'browser', 'epson_email' => '', 'agent_url' => 'http://localhost:9180', 'agent_token' => '', 'filters' => implode(',', array_keys($filters)), 'default_filter' => 'none', 'boomerang_enabled' => 1, 'boomerang_frames' => 16, 'mirror_output' => 0, 'save_to_device' => 1, 'is_active' => 1, 'background_file' => null, 'logo_file' => null, 'start_bg_file' => null, 'gallery_password_hash' => null, 'booth_pin_hash' => null, 'settings_pin_enabled' => 0, 'settings_pin_hash' => null];
+$defaults = ['name' => '', 'slug' => '', 'start_text' => 'დააჭირე ღილაკს და გაიღიმე!', 'footer_text' => 'Graduation 2026', 'footer_color' => '#ffffff', 'countdown_seconds' => 3, 'between_seconds' => 2, 'after_print_seconds' => 5, 'idle_seconds' => 30, 'print_copies' => 1, 'print_mode' => 'browser', 'epson_email' => '', 'agent_url' => 'http://localhost:9180', 'agent_token' => '', 'print_quality' => 'high', 'filters' => implode(',', array_keys($filters)), 'default_filter' => 'none', 'brightness' => 20, 'gif_brightness' => 20, 'boomerang_enabled' => 1, 'boomerang_frames' => 16, 'mirror_output' => 0, 'save_to_device' => 1, 'is_active' => 1, 'background_file' => null, 'logo_file' => null, 'start_bg_file' => null, 'gallery_password_hash' => null, 'booth_pin_hash' => null, 'settings_pin_enabled' => 0, 'settings_pin_hash' => null];
 $data = $ev ?: $defaults;
 $error = '';
 $clamp = fn($v, int $min, int $max): int => max($min, min($max, (int)$v));
@@ -35,8 +35,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'epson_email' => trim((string)($_POST['epson_email'] ?? '')),
         'agent_url' => rtrim(trim((string)($_POST['agent_url'] ?? '')), '/') ?: 'http://localhost:9180',
         'agent_token' => trim((string)($_POST['agent_token'] ?? '')),
+        'print_quality' => in_array($_POST['print_quality'] ?? '', ['high', 'normal', 'draft'], true) ? $_POST['print_quality'] : 'high',
         'filters' => implode(',', array_values(array_intersect(array_keys($filters), (array)($_POST['filters'] ?? [])))) ?: 'none',
         'default_filter' => (string)($_POST['default_filter'] ?? 'none'),
+        'brightness' => $clamp($_POST['brightness'] ?? 20, -50, 100),
+        'gif_brightness' => $clamp($_POST['gif_brightness'] ?? 20, -50, 100),
         'boomerang_enabled' => isset($_POST['boomerang_enabled']) ? 1 : 0,
         'boomerang_frames' => $clamp($_POST['boomerang_frames'] ?? 16, 8, 30),
         'mirror_output' => isset($_POST['mirror_output']) ? 1 : 0,
@@ -193,6 +196,11 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
     <div class="checks">
       <?php foreach ($filters as $k => [$label]): ?><label class="check"><input type="checkbox" name="filters[]" value="<?= e($k) ?>"<?= $chk(in_array($k, $enabled, true)) ?>> <?= e($label) ?></label><?php endforeach; ?>
     </div>
+    <div class="grid2">
+      <div><label for="brightness">ფოტოს სიკაშკაშე (%)</label><input id="brightness" name="brightness" type="number" min="-50" max="100" step="5" value="<?= (int)$data['brightness'] ?>"></div>
+      <div><label for="gif_brightness">ბუმერანგის (GIF) სიკაშკაშე (%)</label><input id="gif_brightness" name="gif_brightness" type="number" min="-50" max="100" step="5" value="<?= (int)$data['gif_brightness'] ?>"></div>
+    </div>
+    <small>0 = ორიგინალი, 20 = +20% უფრო ნათელი, უარყოფითი = უფრო მუქი. ეხება ფოტოს/ბეჭდვას ან ბუმერანგს და ეკრანზე გამოსახულებას ათვლის დროს, ყველა ფილტრთან ერთად.</small>
     <label for="default_filter">ნაგულისხმევი ფილტრი</label>
     <select id="default_filter" name="default_filter"><?php foreach ($filters as $k => [$label]): ?><option value="<?= e($k) ?>"<?= $data['default_filter'] === $k ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select>
   </section>
@@ -215,6 +223,14 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
         </select>
       </div>
       <div><label for="epson_email">Epson პრინტერის ელფოსტა (xxx@print.epsonconnect.com)</label><input id="epson_email" name="epson_email" type="email" value="<?= e($data['epson_email']) ?>"></div>
+      <div>
+        <label for="print_quality">ბეჭდვის ხარისხი (USB დამხმარე)</label>
+        <select id="print_quality" name="print_quality">
+          <option value="high"<?= $data['print_quality'] === 'high' ? ' selected' : '' ?>>მაღალი (საუკეთესო, ყველაზე ნელი)</option>
+          <option value="normal"<?= $data['print_quality'] === 'normal' ? ' selected' : '' ?>>ნორმალური (უფრო სწრაფი)</option>
+          <option value="draft"<?= $data['print_quality'] === 'draft' ? ' selected' : '' ?>>სწრაფი (ყველაზე სწრაფი, დაბალი ხარისხი)</option>
+        </select>
+      </div>
       <div><label for="agent_url">ბეჭდვის დამხმარის მისამართი</label><input id="agent_url" name="agent_url" value="<?= e($data['agent_url'] ?: 'http://localhost:9180') ?>"></div>
       <div><label for="agent_token">დამხმარის ტოკენი (ცარიელი = ავტომატურად შეიქმნება)</label><div class="copy-row"><input id="agent_token" name="agent_token" value="<?= e($data['agent_token']) ?>" autocomplete="off" spellcheck="false"><?php if ($data['agent_token']): ?><button class="btn small" type="button" data-copy="<?= e($data['agent_token']) ?>">კოპირება</button><?php endif; ?></div></div>
     </div>

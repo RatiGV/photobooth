@@ -22,7 +22,8 @@ import tempfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
-VERSION = "1.0"
+VERSION = "1.1"
+QUALITIES = ("high", "normal", "draft")
 MAX_BYTES = 25 * 1024 * 1024
 CFG = {}
 
@@ -100,11 +101,14 @@ class Handler(BaseHTTPRequestHandler):
             copies = max(1, min(5, int(parse_qs(url.query).get("copies", ["1"])[0])))
         except ValueError:
             copies = 1
+        # print quality chosen in the admin: maps to the driver's MediaType, e.g. PMPHOTO_HIGH / _NORMAL / _DRAFT
+        quality = parse_qs(url.query).get("quality", [""])[0].lower()
+        extra = ["-o", "MediaType=" + CFG["media_prefix"] + quality.upper()] if quality in QUALITIES and CFG["media_prefix"] else []
         fd, path = tempfile.mkstemp(prefix="pb-", suffix=".jpg")
         try:
             with os.fdopen(fd, "wb") as fh:
                 fh.write(data)
-            cmd = ["lp", "-d", CFG["printer"], "-n", str(copies), "-t", "Photo Booth"] + CFG["lp_options"] + [path]
+            cmd = ["lp", "-d", CFG["printer"], "-n", str(copies), "-t", "Photo Booth"] + CFG["lp_options"] + extra + [path]
             out = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
             if out.returncode != 0:
                 return self.send_json(502, {"ok": False, "error": "lp_failed", "detail": (out.stderr or out.stdout).strip()[:300]})
@@ -134,7 +138,7 @@ Description=Smart Academy Photo Booth print helper
 After=network.target
 
 [Service]
-ExecStart=/usr/bin/python3 {target} --host {args.host} --port {args.port} --printer '{args.printer}' --token '{args.token}' {origins} {opts}
+ExecStart=/usr/bin/python3 {target} --host {args.host} --port {args.port} --printer '{args.printer}' --token '{args.token}' --media-prefix '{args.media_prefix}' {origins} {opts}
 Restart=always
 RestartSec=3
 
@@ -159,6 +163,7 @@ def main():
     p.add_argument("--host", default="0.0.0.0")
     p.add_argument("--port", type=int, default=9180)
     p.add_argument("--lp-option", action="append", default=[], help="extra lp option, e.g. media=... (repeatable)")
+    p.add_argument("--media-prefix", default="PMPHOTO_", help="MediaType prefix for the quality setting (Epson photo paper: PMPHOTO_), empty to ignore quality")
     p.add_argument("--install", action="store_true", help="install as a service that starts automatically")
     args = p.parse_args()
     if not args.origin:
@@ -170,7 +175,7 @@ def main():
     lp_options = []
     for o in args.lp_option:
         lp_options += ["-o", o]
-    CFG.update(printer=args.printer, token=args.token, origins=set(o.rstrip("/") for o in args.origin), lp_options=lp_options)
+    CFG.update(printer=args.printer, token=args.token, origins=set(o.rstrip("/") for o in args.origin), lp_options=lp_options, media_prefix=re.sub(r"[^A-Za-z0-9_]", "", args.media_prefix))
     srv = ThreadingHTTPServer((args.host, args.port), Handler)
     print(f"Photo booth print helper {VERSION} on http://localhost:{args.port} -> printer {args.printer}", flush=True)
     srv.serve_forever()

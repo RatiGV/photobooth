@@ -91,6 +91,10 @@ sudo lpinfo -m | grep -i L386</code></pre>
     </ol>
   </section>
   <section class="card">
+    <h2>დამხმარის განახლება</h2>
+    <p>როცა დამხმარის ახალი ვერსია გამოდის (მაგ. ბეჭდვის ხარისხის არჩევა ადმინიდან, ვერსია 1.1), უბრალოდ ხელახლა გაუშვი მე-6 ნაბიჯის დაყენების ბრძანება. ვერსიის შემოწმება: <code>http://localhost:9180/status</code> → <code>"version"</code>.</p>
+  </section>
+  <section class="card">
     <h2>ყოველ ჩართვაზე</h2>
     <p>Pixel Slate-ის გადატვირთვის შემდეგ Linux თავისით არ ირთვება: გახსენი <b>Terminal</b> ერთხელ (შემდეგ შეგიძლია დახურო). დამხმარე ავტომატურად ჩაირთვება. თუ დამხმარე არ მუშაობს, ბუთი დაბეჭდავს ჩვეულებრივი დიალოგით.</p>
     <p class="muted">სერვისის მართვა: <code>systemctl --user status pb-print-agent</code>, ჟურნალი: <code>journalctl --user -u pb-print-agent -n 50</code></p>
