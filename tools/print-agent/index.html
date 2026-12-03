@@ -56,8 +56,10 @@ sudo loginctl enable-linger $USER</code></pre>
     <pre><code>sudo lpinfo -v | grep -i usb
 sudo lpinfo -m | grep -i L386</code></pre>
     <p class="muted">თუ წერს <code>command not found</code>: მე-3 ნაბიჯის დაყენება არ დასრულებულა, გაიმეორე <code>sudo apt install -y cups printer-driver-escpr</code>. თუ პირველი ბრძანება ცარიელია: Epson USB-ით არ არის გაზიარებული Linux-თან (ნაბიჯი 2).</p>
-    <p>პირველი ბრძანება აჩვენებს მაგ. <code>usb://EPSON/L386%20Series?serial=...</code>, მეორე - დრაივერის სახელს. ჩასვი ორივე:</p>
-    <pre><code>sudo lpadmin -p EpsonL386 -E -v 'usb://EPSON/L386%20Series?serial=XXXX' -m 'დრაივერის სახელი'</code></pre>
+    <p>პირველი ბრძანება აჩვენებს მაგ. <code>usb://EPSON/L386%20Series?serial=...</code>, მეორე - დრაივერს <code>...Epson-L386_Series-epson-escpr-en.ppd</code>. ორივე ხაზი რომ გამოჩნდა, დაამატე პრინტერი (ეს ბრძანება მისამართს და დრაივერს თავად პოულობს):</p>
+    <pre><code>sudo lpadmin -p EpsonL386 -E -v "$(sudo lpinfo -v | grep -o 'usb://EPSON/L386[^ ]*')" -m "$(sudo lpinfo -m | grep -o '^[^ ]*L386[^ ]*\.ppd')"</code></pre>
+    <p>შემოწმება (უნდა ეწეროს <code>idle</code> და <code>enabled</code>):</p>
+    <pre><code>lpstat -p EpsonL386</code></pre>
     <p class="muted">თუ <code>lpinfo -m</code> L386-ს არ აჩვენებს: Epson-ის საიტიდან ჩამოტვირთე „ESC/P-R Driver for Linux" (.deb) და დააყენე <code>sudo apt install ./epson-inkjet-printer-escpr_*.deb</code>, შემდეგ გაიმეორე ეს ნაბიჯი.</p>
   </section>
   <section class="card">
