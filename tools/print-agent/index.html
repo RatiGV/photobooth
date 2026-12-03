@@ -76,7 +76,9 @@ sudo lpinfo -m | grep -i L386</code></pre>
     <h2>6. ბეჭდვის დამხმარის დაყენება</h2>
     <ol>
       <li>ადმინ პანელში გახსენი ღონისძიება → „ბეჭდვა და შენახვა" → ბეჭდვის რეჟიმი: <b>USB პრინტერი ბეჭდვის დამხმარით</b> → შენახვა.</li>
-      <li>იქვე გამოჩნდება <b>დამხმარის დაყენების ბრძანება</b> (ტოკენით). დააკოპირე და გაუშვი Terminal-ში.</li>
+      <li>იქვე გამოჩნდება <b>დამხმარის დაყენების ბრძანება</b> უკვე შენი ტოკენით: დააკოპირე და გაუშვი Terminal-ში. ან გამოიყენე ეს ბრძანება და <code>შენი_ტოკენი</code> შეცვალე ადმინში მითითებული ტოკენით:
+        <pre><code>curl -fsSL https://smartacademy.ge/photobooth/tools/print-agent/pb_print_agent.py -o pb_print_agent.py && python3 pb_print_agent.py --install --printer EpsonL386 --token შენი_ტოკენი --origin https://smartacademy.ge</code></pre>
+        ბოლოს უნდა დაწეროს: <code>Installed and started</code>.</li>
       <li>შემოწმება Chrome-ში: <code>http://localhost:9180/status</code> უნდა აჩვენოს <code>"ready": true</code>.</li>
     </ol>
   </section>
