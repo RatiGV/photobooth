@@ -8,7 +8,7 @@ if ($id && !$ev) {
     exit('Event not found');
 }
 $filters = pb_filters();
-$defaults = ['name' => '', 'slug' => '', 'start_text' => 'დააჭირე ღილაკს და გაიღიმე!', 'footer_text' => 'Graduation 2026', 'footer_color' => '#ffffff', 'countdown_seconds' => 3, 'between_seconds' => 2, 'after_print_seconds' => 5, 'idle_seconds' => 30, 'print_copies' => 1, 'print_mode' => 'browser', 'epson_email' => '', 'filters' => implode(',', array_keys($filters)), 'default_filter' => 'none', 'boomerang_enabled' => 1, 'boomerang_frames' => 16, 'mirror_output' => 0, 'save_to_device' => 1, 'is_active' => 1, 'background_file' => null, 'logo_file' => null, 'start_bg_file' => null, 'gallery_password_hash' => null, 'booth_pin_hash' => null, 'settings_pin_enabled' => 0, 'settings_pin_hash' => null];
+$defaults = ['name' => '', 'slug' => '', 'start_text' => 'დააჭირე ღილაკს და გაიღიმე!', 'footer_text' => 'Graduation 2026', 'footer_color' => '#ffffff', 'countdown_seconds' => 3, 'between_seconds' => 2, 'after_print_seconds' => 5, 'idle_seconds' => 30, 'print_copies' => 1, 'print_mode' => 'browser', 'epson_email' => '', 'agent_url' => 'http://localhost:9180', 'agent_token' => '', 'filters' => implode(',', array_keys($filters)), 'default_filter' => 'none', 'boomerang_enabled' => 1, 'boomerang_frames' => 16, 'mirror_output' => 0, 'save_to_device' => 1, 'is_active' => 1, 'background_file' => null, 'logo_file' => null, 'start_bg_file' => null, 'gallery_password_hash' => null, 'booth_pin_hash' => null, 'settings_pin_enabled' => 0, 'settings_pin_hash' => null];
 $data = $ev ?: $defaults;
 $error = '';
 $clamp = fn($v, int $min, int $max): int => max($min, min($max, (int)$v));
@@ -31,8 +31,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'after_print_seconds' => $clamp($_POST['after_print_seconds'] ?? 5, 1, 60),
         'idle_seconds' => $clamp($_POST['idle_seconds'] ?? 30, 5, 255),
         'print_copies' => $clamp($_POST['print_copies'] ?? 1, 1, 5),
-        'print_mode' => ($_POST['print_mode'] ?? '') === 'epson_email' ? 'epson_email' : 'browser',
+        'print_mode' => in_array($_POST['print_mode'] ?? '', ['epson_email', 'local_agent'], true) ? $_POST['print_mode'] : 'browser',
         'epson_email' => trim((string)($_POST['epson_email'] ?? '')),
+        'agent_url' => rtrim(trim((string)($_POST['agent_url'] ?? '')), '/') ?: 'http://localhost:9180',
+        'agent_token' => trim((string)($_POST['agent_token'] ?? '')),
         'filters' => implode(',', array_values(array_intersect(array_keys($filters), (array)($_POST['filters'] ?? [])))) ?: 'none',
         'default_filter' => (string)($_POST['default_filter'] ?? 'none'),
         'boomerang_enabled' => isset($_POST['boomerang_enabled']) ? 1 : 0,
@@ -44,6 +46,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     ];
     if (!in_array($in['default_filter'], explode(',', $in['filters']), true)) {
         $in['default_filter'] = explode(',', $in['filters'])[0];
+    }
+    if ($in['print_mode'] === 'local_agent' && $in['agent_token'] === '') {
+        $in['agent_token'] = bin2hex(random_bytes(16));
     }
     $data = array_merge($data, $in);
     $galleryPass = (string)($_POST['gallery_password'] ?? '');
@@ -57,6 +62,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Slug: მხოლოდ ლათინური პატარა ასოები, ციფრები და "-", 2-63 სიმბოლო';
     } elseif ($dupe->fetchColumn()) {
         $error = 'ეს slug უკვე გამოყენებულია';
+    } elseif ($in['print_mode'] === 'local_agent' && !preg_match('#^http://(localhost|127\.0\.0\.1)(:\d{2,5})?$#', $in['agent_url'])) {
+        $error = 'ბეჭდვის დამხმარის მისამართი უნდა იყოს მაგ. http://localhost:9180';
+    } elseif ($in['agent_token'] !== '' && !preg_match('/^[A-Za-z0-9]{16,64}$/', $in['agent_token'])) {
+        $error = 'დამხმარის ტოკენი: 16-64 ლათინური ასო ან ციფრი';
     } elseif ($in['print_mode'] === 'epson_email' && !filter_var($in['epson_email'], FILTER_VALIDATE_EMAIL)) {
         $error = 'Epson Connect რეჟიმისთვის შეიყვანე პრინტერის ელფოსტა';
     } elseif ($galleryPass !== '' && mb_strlen($galleryPass) < 4) {
@@ -202,10 +211,18 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
         <select id="print_mode" name="print_mode">
           <option value="browser"<?= $data['print_mode'] === 'browser' ? ' selected' : '' ?>>ბრაუზერიდან (Windows kiosk-printing; ChromeOS-ზე დიალოგი ჩანს)</option>
           <option value="epson_email"<?= $data['print_mode'] === 'epson_email' ? ' selected' : '' ?>>Epson Connect Email Print (დიალოგის გარეშე, საჭიროა ინტერნეტი)</option>
+          <option value="local_agent"<?= $data['print_mode'] === 'local_agent' ? ' selected' : '' ?>>USB პრინტერი ბეჭდვის დამხმარით (დიალოგის გარეშე, ოფლაინაც)</option>
         </select>
       </div>
       <div><label for="epson_email">Epson პრინტერის ელფოსტა (xxx@print.epsonconnect.com)</label><input id="epson_email" name="epson_email" type="email" value="<?= e($data['epson_email']) ?>"></div>
+      <div><label for="agent_url">ბეჭდვის დამხმარის მისამართი</label><input id="agent_url" name="agent_url" value="<?= e($data['agent_url'] ?: 'http://localhost:9180') ?>"></div>
+      <div><label for="agent_token">დამხმარის ტოკენი (ცარიელი = ავტომატურად შეიქმნება)</label><div class="copy-row"><input id="agent_token" name="agent_token" value="<?= e($data['agent_token']) ?>" autocomplete="off" spellcheck="false"><?php if ($data['agent_token']): ?><button class="btn small" type="button" data-copy="<?= e($data['agent_token']) ?>">კოპირება</button><?php endif; ?></div></div>
     </div>
+    <?php if ($data['print_mode'] === 'local_agent' && $data['agent_token']): $origin = preg_replace('#^(https?://[^/]+).*$#', '$1', base_url()); $cmd = 'curl -fsSL ' . base_url('tools/print-agent/pb_print_agent.py') . ' -o pb_print_agent.py && python3 pb_print_agent.py --install --printer EpsonL386 --token ' . $data['agent_token'] . ' --origin ' . $origin; ?>
+    <label>დამხმარის დაყენების ბრძანება (Linux Terminal-ში, ბუთის მოწყობილობაზე)</label>
+    <div class="copy-row"><input readonly value="<?= e($cmd) ?>"><button class="btn small" type="button" data-copy="<?= e($cmd) ?>">კოპირება</button></div>
+    <?php endif; ?>
+    <small>USB რეჟიმისთვის ბუთის მოწყობილობაზე უნდა იყოს დაყენებული ბეჭდვის დამხმარე: ინსტრუქცია <a href="<?= e(base_url('tools/print-agent/')) ?>" target="_blank">tools/print-agent</a>. იგივე ტოკენი ჩაწერე დამხმარის დაყენებისას.</small>
     <label class="check"><input type="checkbox" name="save_to_device"<?= $chk($data['save_to_device']) ?>> ფოტოს შენახვა ბუთის მოწყობილობაზეც (Downloads)</label>
     <label class="check"><input type="checkbox" name="mirror_output"<?= $chk($data['mirror_output']) ?>> საბოლოო ფოტო სარკისებური (ეკრანზე გამოსახულება ყოველთვის სარკისებურია)</label>
   </section>

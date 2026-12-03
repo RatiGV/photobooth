@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ბეჭდვის დამხმარე - დაყენება</title>
+<link rel="stylesheet" href="../../assets/theme.css">
+<link rel="stylesheet" href="../../assets/public.css">
+<style>
+.guide{max-width:860px}
+.guide .card{max-width:none;margin:0 0 18px;text-align:left}
+.guide h2{font-size:18px;margin:0 0 8px}
+.guide ol,.guide ul{padding-left:22px;margin:6px 0}
+.guide li{margin:6px 0}
+pre{background:#1f1d2b;color:#f4f1ff;border-radius:16px;padding:14px 16px;overflow-x:auto;font-size:14px;line-height:1.5;margin:8px 0;white-space:pre-wrap;word-break:break-all}
+code{font-family:ui-monospace,Menlo,Consolas,monospace}
+.muted{color:var(--muted)}
+</style>
+</head>
+<body>
+<main class="wrap guide">
+  <div class="brandline"><span class="orb"></span><h1>USB ბეჭდვა დიალოგის გარეშე</h1></div>
+  <p class="sub">Pixel Slate (ChromeOS) + Epson L386. ერთჯერადი დაყენება, დაახლოებით 20-30 წუთი.</p>
+  <section class="card">
+    <h2>როგორ მუშაობს</h2>
+    <p>ChromeOS-ის Linux-ში ეშვება პატარა „ბეჭდვის დამხმარე". როცა ბუთზე აჭერ „ბეჭდვა"-ს, ფოტო პირდაპირ მას გადაეცემა და ის ბეჭდავს USB პრინტერზე, ფანჯრის გარეშე. ინტერნეტი არ სჭირდება.</p>
+  </section>
+  <section class="card">
+    <h2>1. Linux-ის ჩართვა</h2>
+    <ol>
+      <li>Settings → About ChromeOS → Developers → Linux development environment → <b>Turn on</b> (ძველ ვერსიაში: Settings → Advanced → Developers).</li>
+      <li>დაელოდე დაყენებას, გაიხსნება <b>Terminal</b>.</li>
+    </ol>
+  </section>
+  <section class="card">
+    <h2>2. პრინტერის მიერთება Linux-თან</h2>
+    <ol>
+      <li>შეაერთე Epson USB-ით და ჩართე.</li>
+      <li>Settings → Developers → Linux development environment → <b>Manage USB devices</b> → ჩართე <b>EPSON L386</b> (ან დააჭირე შეტყობინებაში „Connect to Linux").</li>
+    </ol>
+  </section>
+  <section class="card">
+    <h2>3. ბეჭდვის სისტემის დაყენება (Terminal-ში)</h2>
+    <pre><code>sudo apt update
+sudo apt install -y cups printer-driver-escpr python3 curl
+sudo usermod -aG lpadmin $USER
+sudo loginctl enable-linger $USER</code></pre>
+  </section>
+  <section class="card">
+    <h2>4. პრინტერის დამატება</h2>
+    <p>ნახე პრინტერის მისამართი და დრაივერი:</p>
+    <pre><code>lpinfo -v | grep -i usb
+lpinfo -m | grep -i L386</code></pre>
+    <p>პირველი ბრძანება აჩვენებს მაგ. <code>usb://EPSON/L386%20Series?serial=...</code>, მეორე - დრაივერის სახელს. ჩასვი ორივე:</p>
+    <pre><code>sudo lpadmin -p EpsonL386 -E -v 'usb://EPSON/L386%20Series?serial=XXXX' -m 'დრაივერის სახელი'</code></pre>
+    <p class="muted">თუ <code>lpinfo -m</code> L386-ს არ აჩვენებს: Epson-ის საიტიდან ჩამოტვირთე „ESC/P-R Driver for Linux" (.deb) და დააყენე <code>sudo apt install ./epson-inkjet-printer-escpr_*.deb</code>, შემდეგ გაიმეორე ეს ნაბიჯი.</p>
+  </section>
+  <section class="card">
+    <h2>5. ქაღალდი: 9×13 (89×127 მმ), კიდეების გარეშე</h2>
+    <p>ნახე ხელმისაწვდომი პარამეტრები (* აღნიშნავს მიმდინარეს):</p>
+    <pre><code>lpoptions -p EpsonL386 -l | grep -iE 'PageSize|MediaType|Quality|Borderless'</code></pre>
+    <p>აირჩიე ზომა, რომელიც შეიცავს <b>89x127</b> ან <b>L</b> და <b>Borderless</b>, ფოტოქაღალდის ტიპი და მაღალი ხარისხი, და დააყენე ნაგულისხმევად, მაგ.:</p>
+    <pre><code>sudo lpadmin -p EpsonL386 -o PageSize=მნიშვნელობა -o MediaType=მნიშვნელობა</code></pre>
+    <p>სატესტო ბეჭდვა:</p>
+    <pre><code>lp -d EpsonL386 /usr/share/cups/data/testprint</code></pre>
+  </section>
+  <section class="card">
+    <h2>6. ბეჭდვის დამხმარის დაყენება</h2>
+    <ol>
+      <li>ადმინ პანელში გახსენი ღონისძიება → „ბეჭდვა და შენახვა" → ბეჭდვის რეჟიმი: <b>USB პრინტერი ბეჭდვის დამხმარით</b> → შენახვა.</li>
+      <li>იქვე გამოჩნდება <b>დამხმარის დაყენების ბრძანება</b> (ტოკენით). დააკოპირე და გაუშვი Terminal-ში.</li>
+      <li>შემოწმება Chrome-ში: <code>http://localhost:9180/status</code> უნდა აჩვენოს <code>"ready": true</code>.</li>
+    </ol>
+  </section>
+  <section class="card">
+    <h2>7. ბუთზე</h2>
+    <ol>
+      <li>განაახლე ბუთის გვერდი, გახსენი ⚙ → <b>პრინტერის შემოწმება</b> → უნდა იყოს 🟢.</li>
+      <li>პირველი ბეჭდვისას Chrome შეიძლება იკითხოს ნებართვა მოწყობილობაზე/ლოკალურ ქსელზე წვდომისთვის: დააჭირე <b>Allow</b>.</li>
+    </ol>
+  </section>
+  <section class="card">
+    <h2>ყოველ ჩართვაზე</h2>
+    <p>Pixel Slate-ის გადატვირთვის შემდეგ Linux თავისით არ ირთვება: გახსენი <b>Terminal</b> ერთხელ (შემდეგ შეგიძლია დახურო). დამხმარე ავტომატურად ჩაირთვება. თუ დამხმარე არ მუშაობს, ბუთი დაბეჭდავს ჩვეულებრივი დიალოგით.</p>
+    <p class="muted">სერვისის მართვა: <code>systemctl --user status pb-print-agent</code>, ჟურნალი: <code>journalctl --user -u pb-print-agent -n 50</code></p>
+  </section>
+</main>
+</body>
+</html>

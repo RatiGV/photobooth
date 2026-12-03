@@ -12,6 +12,10 @@ AddType application/octet-stream .task
   Require all denied
 </FilesMatch>
 <IfModule mod_headers.c>
+  # The site-wide Content-Security-Policy blocks the booth from reaching the local USB print helper.
+  # Allow only that address for this folder (keep the port in sync with the admin setting).
+  Header always edit Content-Security-Policy "connect-src 'self'" "connect-src 'self' http://localhost:9180"
+  Header edit Content-Security-Policy "connect-src 'self'" "connect-src 'self' http://localhost:9180"
   <Files "sw.js">
     Header set Cache-Control "no-cache"
   </Files>

@@ -271,6 +271,23 @@
     fd.append('e', C.slug); fd.append('code', current.code);
     try { const r = await fetch(C.api + 'print.php', { method: 'POST', body: fd }); return r.ok; } catch (e) { return false; }
   }
+  // Silent USB printing through the local print helper (tools/print-agent) on the booth device.
+  async function agentPrint() {
+    try {
+      const r = await fetch(C.agentUrl + '/print?copies=' + C.printCopies, { method: 'POST', headers: { 'Content-Type': 'image/jpeg', 'X-PB-Token': C.agentToken }, body: current.blob });
+      if (!r.ok) { console.warn('Print helper error', r.status, await r.text().catch(() => '')); return false; }
+      await Q.add({ op: 'printed', code: current.code, n: C.printCopies });
+      return true;
+    } catch (e) { console.warn('Print helper unreachable', e); return false; }
+  }
+  async function agentStatus() {
+    const el = $('agentStatus'); if (!C.agentUrl) return;
+    el.hidden = false; el.textContent = 'პრინტერი: მოწმდება...';
+    try {
+      const r = await fetch(C.agentUrl + '/status', { cache: 'no-store' }), j = await r.json();
+      el.textContent = j.ready ? '🟢 პრინტერი მზადაა (' + j.printer + ')' : '🟠 დამხმარე მუშაობს, მაგრამ პრინტერი არ არის მზად: ' + (j.detail || j.printer);
+    } catch (e) { el.textContent = '🔴 ბეჭდვის დამხმარე ვერ მოიძებნა. გახსენი Linux-ის Terminal ერთხელ და სცადე თავიდან. სანამ არ მუშაობს, ბეჭდვა დიალოგით მოხდება.'; }
+  }
   async function doPrint() {
     if (!current || current.kind !== 'photo' || current.printed) return;
     clearTimeout(idleT);
@@ -279,6 +296,7 @@
     $('resultMsg').textContent = 'იბეჭდება...';
     let done = false;
     if (C.printMode === 'epson_email') done = await epsonPrint();
+    if (C.printMode === 'local_agent') done = await agentPrint();
     if (!done) await browserPrint();
     flush();
     $('resultMsg').textContent = 'ფოტო იბეჭდება! 🎉';
@@ -350,7 +368,7 @@
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
     return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
   }
-  function openSettings() { $('pinPanel').hidden = true; $('settings').hidden = false; listCams(); }
+  function openSettings() { $('pinPanel').hidden = true; $('settings').hidden = false; listCams(); agentStatus(); }
   function closePin() { $('pinPanel').hidden = true; $('setPin').value = ''; $('setPinErr').hidden = true; }
   $('gear').addEventListener('click', () => {
     if (!C.settingsPin) return openSettings();
@@ -369,6 +387,7 @@
   });
   $('closeSet').addEventListener('click', () => { $('settings').hidden = true; });
   $('fs').addEventListener('click', goFullscreen);
+  if (C.agentUrl) { $('agentTest').hidden = false; $('agentTest').addEventListener('click', agentStatus); }
   $('fsExit').addEventListener('click', () => { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); });
   // only the button that applies right now is active
   const fsState = () => { const on = !!document.fullscreenElement; $('fs').disabled = on; $('fsExit').disabled = !on; };

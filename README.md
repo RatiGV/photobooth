@@ -6,7 +6,7 @@ Guests take 2 photos or a Boomerang GIF, the photo is placed on a 9x13 design (8
 ## Install
 
 1. Upload the folder to the server, for example `https://smartacademy.ge/photobooth/`. HTTPS is required (browsers allow the camera only on https).
-2. Create a MySQL database and run `install.sql`. Updating an older install: run the `upgrade-*.sql` files you have not run yet.
+2. Create a MySQL database and run `install.sql`. Updating an older install: run the `upgrade-*.sql` files you have not run yet (in number order).
 3. Copy `config.sample.php` to `config.php` and fill in DB access and `base_url`.
 4. Make `photos/` and `uploads/` writable by PHP.
 5. Open `/admin/`, log in with password `admin` and change it at once (Admin > პაროლი).
@@ -60,6 +60,7 @@ Without rewrites set `'pretty_urls' => false` in `config.php` (links become `boo
 Browsers can not skip the print dialog on their own. Options, set per event in the admin:
 
 1. **Browser** (`window.print`): page size 89x127 mm, margin 0. On Windows, Edge/Chrome started with `--kiosk-printing` prints silently. On ChromeOS the dialog appears every time unless the device is enterprise-managed. In the dialog set the Epson, paper 89x127 / 9x13, margins None, once; Chrome remembers it.
+3. **USB printer through the print helper (recommended for Pixel Slate)**: a small Python helper (`tools/print-agent/pb_print_agent.py`) runs in the ChromeOS Linux container, receives the photo on `http://localhost:9180` and prints it with CUPS on the USB printer. No dialog, works offline. Setup guide (Georgian): `/tools/print-agent/`. Admin > event > print mode "USB პრინტერი ბეჭდვის დამხმარით" shows the token and a ready install command. `.htaccess` adds `http://localhost:9180` to the site's CSP `connect-src` for this folder only. After a device restart, open the Linux Terminal once so the helper starts. If the helper is not reachable the booth falls back to the print dialog.
 2. **Epson Connect Email Print**: the server emails the finished JPG to the printer address (`xxx@print.epsonconnect.com`). No dialog on any device, but it needs internet and an Epson printer with Epson Connect. In Epson Connect set Email Print to photo paper 9x13, borderless, and add `mail_from` from `config.php` to the approved senders. The server must be able to send mail with PHP `mail()`. If the email fails, the booth falls back to the browser dialog.
 
 ## Storage

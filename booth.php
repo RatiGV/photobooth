@@ -71,6 +71,8 @@ $conf = [
     'idle' => max(5, (int)$ev['idle_seconds']),
     'printCopies' => max(1, (int)$ev['print_copies']),
     'printMode' => $ev['print_mode'],
+    'agentUrl' => $ev['print_mode'] === 'local_agent' ? ($ev['agent_url'] ?: 'http://localhost:9180') : null,
+    'agentToken' => $ev['print_mode'] === 'local_agent' ? (string)$ev['agent_token'] : null,
     'filters' => $fl,
     'defaultFilter' => $default,
     'boomerang' => (bool)$ev['boomerang_enabled'],
@@ -142,6 +144,8 @@ header('Cache-Control: no-cache');
   <label for="cam">კამერა</label>
   <select id="cam"></select>
   <p class="note">დანარჩენი პარამეტრები იმართება ადმინ პანელიდან.</p>
+  <p id="agentStatus" class="note" hidden></p>
+  <div class="row"><button id="agentTest" class="ghost" hidden>🖨 პრინტერის შემოწმება</button></div>
   <div class="row"><button id="fs" class="ghost">⛶ სრული ეკრანი</button><button id="fsExit" class="ghost">✕ სრული ეკრანიდან გასვლა</button><button id="flushNow" class="ghost">რიგის ატვირთვა</button><button id="closeSet">დახურვა</button></div>
 </div>
 <div id="pinPanel" hidden>
