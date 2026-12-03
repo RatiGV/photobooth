@@ -369,6 +369,11 @@
   });
   $('closeSet').addEventListener('click', () => { $('settings').hidden = true; });
   $('fs').addEventListener('click', goFullscreen);
+  $('fsExit').addEventListener('click', () => { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); });
+  // only the button that applies right now is active
+  const fsState = () => { const on = !!document.fullscreenElement; $('fs').disabled = on; $('fsExit').disabled = !on; };
+  document.addEventListener('fullscreenchange', fsState);
+  fsState();
   $('flushNow').addEventListener('click', flush);
   $('cam').addEventListener('change', e => { store.set('pb_cam', e.target.value); startCam(e.target.value); });
   document.addEventListener('contextmenu', e => e.preventDefault());

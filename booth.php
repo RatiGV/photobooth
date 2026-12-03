@@ -142,7 +142,7 @@ header('Cache-Control: no-cache');
   <label for="cam">კამერა</label>
   <select id="cam"></select>
   <p class="note">დანარჩენი პარამეტრები იმართება ადმინ პანელიდან.</p>
-  <div class="row"><button id="fs" class="ghost">სრული ეკრანი</button><button id="flushNow" class="ghost">რიგის ატვირთვა</button><button id="closeSet">დახურვა</button></div>
+  <div class="row"><button id="fs" class="ghost">⛶ სრული ეკრანი</button><button id="fsExit" class="ghost">✕ სრული ეკრანიდან გასვლა</button><button id="flushNow" class="ghost">რიგის ატვირთვა</button><button id="closeSet">დახურვა</button></div>
 </div>
 <div id="pinPanel" hidden>
   <form id="pinForm" class="pin-box">
