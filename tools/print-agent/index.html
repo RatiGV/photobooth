@@ -64,12 +64,13 @@ sudo lpinfo -m | grep -i L386</code></pre>
   </section>
   <section class="card">
     <h2>5. ქაღალდი: 9×13 (89×127 მმ), კიდეების გარეშე</h2>
-    <p>ნახე ხელმისაწვდომი პარამეტრები (* აღნიშნავს მიმდინარეს):</p>
-    <pre><code>lpoptions -p EpsonL386 -l | grep -iE 'PageSize|MediaType|Quality|Borderless'</code></pre>
-    <p>აირჩიე ზომა, რომელიც შეიცავს <b>89x127</b> ან <b>L</b> და <b>Borderless</b>, ფოტოქაღალდის ტიპი და მაღალი ხარისხი, და დააყენე ნაგულისხმევად, მაგ.:</p>
-    <pre><code>sudo lpadmin -p EpsonL386 -o PageSize=მნიშვნელობა -o MediaType=მნიშვნელობა</code></pre>
-    <p>სატესტო ბეჭდვა:</p>
-    <pre><code>lp -d EpsonL386 /usr/share/cups/data/testprint</code></pre>
+    <p>Epson L386-ისთვის: <code>TL</code> = L ზომა 89×127 მმ კიდეების გარეშე (T = borderless), <code>PMPHOTO_HIGH</code> = პრიალა ფოტოქაღალდი, მაღალი ხარისხი. ბოლო პარამეტრი ფოტოს მთელ ფურცელზე აფენს:</p>
+    <pre><code>sudo lpadmin -p EpsonL386 -o PageSize=TL -o MediaType=PMPHOTO_HIGH -o print-scaling-default=fill</code></pre>
+    <p>ნაგულისხმევ პრინტერად დაყენება:</p>
+    <pre><code>sudo lpadmin -d EpsonL386</code></pre>
+    <p>შემოწმება (<code>*</code> უნდა იყოს <code>TL</code>-სა და <code>PMPHOTO_HIGH</code>-თან):</p>
+    <pre><code>lpoptions -p EpsonL386 -l | grep -iE 'PageSize|MediaType'</code></pre>
+    <p class="muted">სხვა მოდელისთვის ნახე ხელმისაწვდომი მნიშვნელობები: <code>lpoptions -p EpsonL386 -l</code>. ფოტოქაღალდი ტყუილად რომ არ დახარჯო, სატესტო ბეჭდვა გააკეთე ბუთიდან, მე-6 ნაბიჯის შემდეგ.</p>
   </section>
   <section class="card">
     <h2>6. ბეჭდვის დამხმარის დაყენება</h2>
