@@ -22,7 +22,7 @@ import tempfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
-VERSION = "1.1"
+VERSION = "1.2"
 QUALITIES = ("high", "normal", "draft")
 MAX_BYTES = 25 * 1024 * 1024
 CFG = {}
@@ -83,9 +83,27 @@ class Handler(BaseHTTPRequestHandler):
         ready, detail = printer_state()
         self.send_json(200, {"ok": True, "version": VERSION, "printer": CFG["printer"], "ready": ready, "detail": detail[:300]})
 
+    def save_file(self, url, data):
+        # Save a photo/GIF on the device (no browser download popup). Folder: <save-dir>/<event>/<name>
+        q = parse_qs(url.query)
+        name = re.sub(r"[^A-Za-z0-9._-]", "", q.get("name", [""])[0])[:80]
+        event = re.sub(r"[^a-z0-9-]", "", q.get("event", ["booth"])[0].lower())[:64] or "booth"
+        if not re.fullmatch(r"[A-Za-z0-9_-]+\.(jpg|gif)", name or ""):
+            return self.send_json(400, {"ok": False, "error": "name"})
+        if not (data.startswith(b"\xff\xd8") or data.startswith(b"GIF8")):
+            return self.send_json(415, {"ok": False, "error": "type"})
+        folder = os.path.join(CFG["save_dir"], event)
+        try:
+            os.makedirs(folder, exist_ok=True)
+            with open(os.path.join(folder, name), "wb") as fh:
+                fh.write(data)
+        except OSError as exc:
+            return self.send_json(500, {"ok": False, "error": "write", "detail": str(exc)[:300]})
+        self.send_json(200, {"ok": True, "path": os.path.join(folder, name)})
+
     def do_POST(self):
         url = urlparse(self.path)
-        if url.path != "/print":
+        if url.path not in ("/print", "/save"):
             return self.send_json(404, {"ok": False, "error": "not_found"})
         if not self.origin_ok():
             return self.send_json(403, {"ok": False, "error": "origin"})
@@ -95,6 +113,8 @@ class Handler(BaseHTTPRequestHandler):
         if length <= 0 or length > MAX_BYTES:
             return self.send_json(413, {"ok": False, "error": "size"})
         data = self.rfile.read(length)
+        if url.path == "/save":
+            return self.save_file(url, data)
         if not data.startswith(b"\xff\xd8"):
             return self.send_json(415, {"ok": False, "error": "jpeg_only"})
         try:
@@ -138,7 +158,7 @@ Description=Smart Academy Photo Booth print helper
 After=network.target
 
 [Service]
-ExecStart=/usr/bin/python3 {target} --host {args.host} --port {args.port} --printer '{args.printer}' --token '{args.token}' --media-prefix '{args.media_prefix}' {origins} {opts}
+ExecStart=/usr/bin/python3 {target} --host {args.host} --port {args.port} --printer '{args.printer}' --token '{args.token}' --media-prefix '{args.media_prefix}' --save-dir '{args.save_dir}' {origins} {opts}
 Restart=always
 RestartSec=3
 
@@ -163,6 +183,7 @@ def main():
     p.add_argument("--host", default="0.0.0.0")
     p.add_argument("--port", type=int, default=9180)
     p.add_argument("--lp-option", action="append", default=[], help="extra lp option, e.g. media=... (repeatable)")
+    p.add_argument("--save-dir", default="~/PhotoBooth", help="folder for saved photos (ChromeOS Files: Linux files)")
     p.add_argument("--media-prefix", default="PMPHOTO_", help="MediaType prefix for the quality setting (Epson photo paper: PMPHOTO_), empty to ignore quality")
     p.add_argument("--install", action="store_true", help="install as a service that starts automatically")
     args = p.parse_args()
@@ -175,7 +196,7 @@ def main():
     lp_options = []
     for o in args.lp_option:
         lp_options += ["-o", o]
-    CFG.update(printer=args.printer, token=args.token, origins=set(o.rstrip("/") for o in args.origin), lp_options=lp_options, media_prefix=re.sub(r"[^A-Za-z0-9_]", "", args.media_prefix))
+    CFG.update(printer=args.printer, token=args.token, origins=set(o.rstrip("/") for o in args.origin), lp_options=lp_options, media_prefix=re.sub(r"[^A-Za-z0-9_]", "", args.media_prefix), save_dir=os.path.expanduser(args.save_dir))
     srv = ThreadingHTTPServer((args.host, args.port), Handler)
     print(f"Photo booth print helper {VERSION} on http://localhost:{args.port} -> printer {args.printer}", flush=True)
     srv.serve_forever()

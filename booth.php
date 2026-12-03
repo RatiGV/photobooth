@@ -149,6 +149,11 @@ header('Cache-Control: no-cache');
   <p class="note">დანარჩენი პარამეტრები იმართება ადმინ პანელიდან.</p>
   <p id="agentStatus" class="note" hidden></p>
   <div class="row"><button id="agentTest" class="ghost" hidden>🖨 პრინტერის შემოწმება</button></div>
+  <?php if ($ev['print_mode'] === 'local_agent' && $ev['agent_token']): $agentCmd = 'curl -fsSL ' . base_url('tools/print-agent/pb_print_agent.py') . ' -o pb_print_agent.py && python3 pb_print_agent.py --install --printer EpsonL386 --token ' . $ev['agent_token'] . ' --origin ' . preg_replace('#^(https?://[^/]+).*$#', '$1', base_url()); ?>
+  <label for="agentCmd">ბეჭდვის დამხმარის დაყენება / განახლება (Linux Terminal-ში)</label>
+  <textarea id="agentCmd" class="cmd" readonly rows="6"><?= e($agentCmd) ?></textarea>
+  <div class="row"><button id="agentCmdCopy" class="ghost" type="button">კოპირება</button></div>
+  <?php endif; ?>
   <div class="row"><button id="fs" class="ghost">⛶ სრული ეკრანი</button><button id="fsExit" class="ghost">✕ სრული ეკრანიდან გასვლა</button><button id="flushNow" class="ghost">რიგის ატვირთვა</button><button id="closeSet">დახურვა</button></div>
 </div>
 <div id="pinPanel" hidden>

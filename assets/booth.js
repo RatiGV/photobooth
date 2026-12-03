@@ -217,7 +217,14 @@
       await finish({ kind: 'boomerang', blob: new Blob([bytes], { type: 'image/gif' }), ext: 'gif' });
     } catch (e) { console.error(e); reset(); }
   }
-  function saveLocal(blob, name) {
+  // Save on the device: through the print helper (no browser download popup), else a normal download.
+  async function saveLocal(blob, name) {
+    if (C.agentUrl) {
+      try {
+        const r = await fetch(C.agentUrl + '/save?event=' + encodeURIComponent(C.slug) + '&name=' + encodeURIComponent(name), { method: 'POST', headers: { 'Content-Type': blob.type || 'application/octet-stream', 'X-PB-Token': C.agentToken }, body: blob });
+        if (r.ok) return;
+      } catch (e) {}
+    }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
@@ -403,6 +410,11 @@
   });
   $('closeSet').addEventListener('click', () => { $('settings').hidden = true; });
   $('fs').addEventListener('click', goFullscreen);
+  if ($('agentCmdCopy')) $('agentCmdCopy').addEventListener('click', () => {
+    const t = $('agentCmd').value, b = $('agentCmdCopy'), done = () => { b.textContent = 'დაკოპირდა ✓'; setTimeout(() => { b.textContent = 'კოპირება'; }, 1500); };
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, () => { $('agentCmd').select(); document.execCommand('copy'); done(); });
+    else { $('agentCmd').select(); document.execCommand('copy'); done(); }
+  });
   if (C.agentUrl) { $('agentTest').hidden = false; $('agentTest').addEventListener('click', agentStatus); }
   $('fsExit').addEventListener('click', () => { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); });
   // only the button that applies right now is active

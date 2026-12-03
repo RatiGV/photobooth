@@ -96,3 +96,4 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 #pinPanel .row button{flex:1;width:auto}
 .fx-note{margin:10px 0 0;min-height:1.4em;font-size:18px;font-weight:600;color:var(--acc)}
 .fx-note:empty{display:none}
+#settings textarea.cmd{width:100%;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;padding:12px 14px;border-radius:16px;border:1.5px solid var(--glass-line);background:#1f1d2b;color:#f4f1ff;resize:none;word-break:break-all}

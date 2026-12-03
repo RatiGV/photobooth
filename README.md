@@ -53,7 +53,7 @@ Without rewrites set `'pretty_urls' => false` in `config.php` (links become `boo
 - After printing the booth returns to the start screen in 5 s; with no touch on the result screen it returns in 30 s (both editable per event).
 - Brightness is set per event in the admin, separately for photos and Boomerang GIFs (percent, default +20%); the live preview shows the active one.
 - USB print quality (high / normal / fast) is set per event in the admin and sent with each print to the print helper (v1.1+, maps to the Epson MediaType PMPHOTO_HIGH / _NORMAL / _DRAFT).
-- Every photo/GIF is downloaded to the device (ChromeOS: Downloads folder). Chrome asks once to allow multiple downloads: choose Allow.
+- Every photo/GIF is saved on the device. With the USB print helper (v1.2+) it is written straight to `~/PhotoBooth/{event}/` (ChromeOS Files: Linux files > PhotoBooth) with no download popup; otherwise it is a normal download to Downloads (Chrome asks once to allow multiple downloads: choose Allow).
 - Offline queue: photos are stored in the browser (IndexedDB) and uploaded automatically when the internet returns. The QR is shown anyway and starts working after upload. A red "ოფლაინ" badge shows the queue size. The booth page itself is cached by a service worker, so it reloads without internet.
 - The gear button (top right) opens booth settings (camera choice for the Logitech C922, fullscreen, upload queue). It can be locked with a separate settings PIN: Admin > event > "ბუთის პარამეტრების PIN" (set a new PIN, tick or untick "ჩართული" to enable or disable; an existing PIN is kept when you only toggle). The PIN is checked on the device, so it also works offline; 3 wrong tries lock it for 30 s.
 
