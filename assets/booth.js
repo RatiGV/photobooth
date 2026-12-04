@@ -197,6 +197,12 @@
     for (let i = n; i > 0; i--) { cnt.textContent = i; await sleep(1000); }
     cnt.textContent = '';
   }
+  // Short white pulse that does not wait (used as a burst during boomerang recording)
+  function flashPulse(strength) {
+    const f = $('flash');
+    f.style.transition = 'none'; f.style.opacity = strength;
+    requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transition = 'opacity .25s ease-out'; f.style.opacity = 0; }));
+  }
   async function flashFx() {
     const f = $('flash');
     f.style.transition = 'none'; f.style.opacity = 1; await sleep(60);
@@ -231,6 +237,7 @@
       const frames = [];
       // With a 1-photo design (background/overlay) the GIF uses the same frame, landscape, at half size.
       const design = !!(assets.singleOverlay || assets.singleBg), GS = 0.5, sl = C.single.slot;
+      let lastPulse = 0;
       for (let i = 0; i < C.boomFrames; i++) {
         const t0 = performance.now();
         if (design) {
@@ -241,8 +248,12 @@
           if (assets.logo) { const lh = 44, lw = Math.min(160, assets.logo.width * lh / assets.logo.height); x.drawImage(assets.logo, BW - lw - 12, BH - lh - 10, lw, lh); }
           frames.push(x.getImageData(0, 0, BW, BH));
         }
+        // burst of white flashes while recording: every 4th frame, so at most ~3 per second (photosensitivity guideline)
+        if (i % 4 === 0) { flashPulse(0.85); lastPulse = performance.now(); }
         await sleep(Math.max(0, 90 - (performance.now() - t0)));
       }
+      await sleep(Math.max(0, lastPulse + 350 - performance.now())); // keep flashes at most ~3 per second
+      await flashFx();
       hint(''); show('busy');
       const order = frames.map((_, i) => i).concat(frames.map((_, i) => i).slice(1, -1).reverse());
       const bytes = await GIFEnc.encode(frames, { delay: 70, order, onProgress: p => { $('busyText').textContent = 'მზადდება... ' + Math.round(p * 100) + '%'; } });
