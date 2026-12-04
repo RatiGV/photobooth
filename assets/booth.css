@@ -111,3 +111,13 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 .gal-item{display:block;width:100%;padding:6px;border-radius:22px;text-align:left;min-height:0;background:rgba(255,255,255,.5)}
 .gal-item img{display:block;width:100%;height:auto;border-radius:16px;background:#fff}
 .gal-item span{display:block;font-size:13px;font-weight:500;color:var(--muted);padding:6px 6px 0}
+#settings details.acc{margin-top:18px;border-radius:20px;background:rgba(255,255,255,.55);border:1.5px solid var(--glass-line)}
+#settings details.acc summary{list-style:none;cursor:pointer;padding:14px 44px 14px 16px;font-weight:600;font-size:15px;position:relative}
+#settings details.acc summary::-webkit-details-marker{display:none}
+#settings details.acc summary::after{content:"";position:absolute;right:18px;top:50%;width:9px;height:9px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:translateY(-70%) rotate(45deg);transition:transform .25s}
+#settings details.acc[open] summary::after{transform:translateY(-30%) rotate(-135deg)}
+#settings details.acc .acc-body{padding:0 14px 14px;animation:accIn .25s ease-out}
+#settings details.acc .row{margin-top:10px}
+@keyframes accIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+#closeSet{background:#ffd6da;color:#9b1c2c;border-color:#ffc2c8}
+#closeSet:hover{background:#ffc7cd}

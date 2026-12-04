@@ -1,5 +1,5 @@
 // Keeps the booth page and its assets available offline (network first, cache fallback).
-const CACHE = 'pb-booth-v24';
+const CACHE = 'pb-booth-v25';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
