@@ -158,7 +158,7 @@
   function compose(shots) {
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const x = c.getContext('2d');
-    if (assets.bg) drawCover(x, assets.bg, W, H); else { const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#f4a3b4'); g.addColorStop(0.5, '#d9a6e0'); g.addColorStop(1, '#a99bf0'); x.fillStyle = g; x.fillRect(0, 0, W, H); }
+    if (assets.bg) drawCover(x, assets.bg, W, H); else { x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); } // no background uploaded: plain white
     shots.forEach((s, i) => { const p = SLOTS[i]; if (C.photoFrame !== false) { x.fillStyle = '#fff'; x.fillRect(p.x - 8, p.y - 8, SW + 16, SH + 16); } x.drawImage(s, p.x, p.y); });
     const by = FOOT_Y, bh = H - by;
     const txt = (C.footerText || '').trim();
