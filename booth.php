@@ -82,6 +82,7 @@ $conf = [
     'boomFrames' => max(8, min(30, (int)$ev['boomerang_frames'])),
     'mirrorOutput' => (bool)$ev['mirror_output'],
     'saveToDevice' => (bool)$ev['save_to_device'],
+    'photoFrame' => (bool)($ev['photo_frame'] ?? 1),
     'mpBase' => base_url('assets/vendor/mediapipe/'),
     'mpModel' => base_url('assets/models/face_landmarker.task'),
     'fxBase' => base_url('assets/fx/'),
