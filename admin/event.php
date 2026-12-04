@@ -48,9 +48,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'photo_count' => (int)($_POST['photo_count'] ?? 2) === 1 ? 1 : 2,
         'single_slot_x' => $clamp($_POST['single_slot_x'] ?? 350, 0, 1000),
         'single_slot_y' => $clamp($_POST['single_slot_y'] ?? 330, 0, 1450),
-        // width/height are entered in percent of the sheet (1051 x 1500 px) and stored in px
+        // width is entered in percent of the sheet width (1051 px) and stored in px
         'single_slot_w' => $clamp(round((float)str_replace(',', '.', (string)($_POST['single_slot_w_pct'] ?? 43.8)) / 100 * 1051), 50, 1051),
-        'single_slot_h' => $clamp(round((float)str_replace(',', '.', (string)($_POST['single_slot_h_pct'] ?? 56.7)) / 100 * 1500), 50, 1500),
+    ];
+    // 1-photo area height follows the width with the camera's 16:9 shape (photo is turned 90°, so height = width x 16/9)
+    $in['single_slot_h'] = min(1500, (int)round($in['single_slot_w'] * 16 / 9));
+    $in += [
         'save_to_device' => isset($_POST['save_to_device']) ? 1 : 0,
         'is_active' => isset($_POST['is_active']) ? 1 : 0,
         'settings_pin_enabled' => isset($_POST['settings_pin_enabled']) ? 1 : 0,
@@ -224,9 +227,9 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
           <div><label for="single_slot_x">X (მარცხნიდან)</label><input id="single_slot_x" name="single_slot_x" type="number" min="0" max="1000" value="<?= (int)$data['single_slot_x'] ?>"></div>
           <div><label for="single_slot_y">Y (ზემოდან)</label><input id="single_slot_y" name="single_slot_y" type="number" min="0" max="1450" value="<?= (int)$data['single_slot_y'] ?>"></div>
           <div><label for="single_slot_w">სიგანე (%)</label><input id="single_slot_w" name="single_slot_w_pct" type="number" min="5" max="100" step="0.1" value="<?= round((int)$data['single_slot_w'] / 1051 * 100, 1) ?>"></div>
-          <div><label for="single_slot_h">სიმაღლე (%)</label><input id="single_slot_h" name="single_slot_h_pct" type="number" min="5" max="100" step="0.1" value="<?= round((int)$data['single_slot_h'] / 1500 * 100, 1) ?>"></div>
+          <div><label>სიმაღლე</label><p id="single_slot_h_info" class="muted">ავტომატურად: სიგანე × 16/9</p></div>
         </div>
-        <small>სიგანე = % ფურცლის სიგანიდან (1051 px), სიმაღლე = % ფურცლის სიმაღლიდან (1500 px). წითელი ჩარჩო გადახედვაში = ფოტოს ადგილი. ფოტო ავსებს მას (ზედმეტი იჭრება). ცოტა დიდი აიღე ფანჯარაზე, overlay კიდეებს დაფარავს.</small>
+        <small>სიგანე = % ფურცლის სიგანიდან (1051 px). სიმაღლე ავტომატურად ერგება კამერის პროპორციას, ამიტომ ფოტო მთლიანად ჩანს. წითელი ჩარჩო გადახედვაში = ფოტოს ადგილი. ცოტა დიდი აიღე ფანჯარაზე, overlay კიდეებს დაფარავს.</small>
       </div>
       <div>
         <label>გადახედვა (ბეჭდვა, ვერტიკალური)</label>
@@ -242,13 +245,14 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
       function draw() {
         x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height);
         if (imgs.bg) cover(imgs.bg);
-        var sx = val('single_slot_x') * k, sy = val('single_slot_y') * k, sw = val('single_slot_w') / 100 * 1051 * k, sh = val('single_slot_h') / 100 * 1500 * k;
+        var sx = val('single_slot_x') * k, sy = val('single_slot_y') * k, swp = Math.round(val('single_slot_w') / 100 * 1051), shp = Math.min(1500, Math.round(swp * 16 / 9)), sw = swp * k, sh = shp * k;
+        document.getElementById('single_slot_h_info').textContent = 'ავტომატურად: ' + shp + ' px (' + (shp / 15).toFixed(1) + '%), კამერის პროპორციით';
         x.fillStyle = '#8f98ad'; x.fillRect(sx, sy, sw, sh);
         x.save(); x.translate(sx + sw / 2, sy + sh / 2); x.rotate(Math.PI / 2); x.fillStyle = '#fff'; x.font = '600 16px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('ფოტო ↑', 0, 0); x.restore();
         if (imgs.overlay) cover(imgs.overlay);
         x.setLineDash([6, 4]); x.strokeStyle = '#e0475b'; x.lineWidth = 2; x.strokeRect(sx, sy, sw, sh); x.setLineDash([]);
       }
-      ['single_slot_x', 'single_slot_y', 'single_slot_w', 'single_slot_h'].forEach(function (id) { document.getElementById(id).addEventListener('input', draw); });
+      ['single_slot_x', 'single_slot_y', 'single_slot_w'].forEach(function (id) { document.getElementById(id).addEventListener('input', draw); });
       [['single_background_file', 'bg'], ['single_overlay_file', 'overlay']].forEach(function (p) {
         document.getElementById(p[0]).addEventListener('change', function (e) { var f = e.target.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { load(p[1], r.result); }; r.readAsDataURL(f); });
       });
