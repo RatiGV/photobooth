@@ -175,9 +175,11 @@
   /* 1-photo layout. The print sheet is portrait (W x H) with the photo rotated 90° clockwise inside the
      overlay window; the picture shown on screen, saved and uploaded is the same sheet turned landscape
      (rotated 90° counter-clockwise), so the photo and the design read upright. Slot is in portrait px. */
-  function composeSingle(shot) {
-    const s = C.single.slot, c = document.createElement('canvas'); c.width = H; c.height = W;
+  // scale < 1 renders a smaller copy (used for boomerang GIF frames)
+  function composeSingle(shot, scale = 1) {
+    const s = C.single.slot, c = document.createElement('canvas'); c.width = Math.round(H * scale); c.height = Math.round(W * scale);
     const x = c.getContext('2d');
+    x.setTransform(scale, 0, 0, scale, 0, 0);
     x.fillStyle = '#fff'; x.fillRect(0, 0, H, W);
     const portrait = img => { x.save(); x.translate(0, W); x.rotate(-Math.PI / 2); drawCover(x, img, W, H); x.restore(); };
     if (assets.singleBg) portrait(assets.singleBg);
@@ -227,11 +229,18 @@
       await countdown(C.countdown);
       hint('● REC');
       const frames = [];
+      // With a 1-photo design (background/overlay) the GIF uses the same frame, landscape, at half size.
+      const design = !!(assets.singleOverlay || assets.singleBg), GS = 0.5, sl = C.single.slot;
       for (let i = 0; i < C.boomFrames; i++) {
         const t0 = performance.now();
-        const c = grab(BW, BH), x = c.getContext('2d');
-        if (assets.logo) { const lh = 44, lw = Math.min(160, assets.logo.width * lh / assets.logo.height); x.drawImage(assets.logo, BW - lw - 12, BH - lh - 10, lw, lh); }
-        frames.push(x.getImageData(0, 0, BW, BH));
+        if (design) {
+          const f = composeSingle(grab(Math.round(sl.h * GS), Math.round(sl.w * GS)), GS);
+          frames.push(f.getContext('2d').getImageData(0, 0, f.width, f.height));
+        } else {
+          const c = grab(BW, BH), x = c.getContext('2d');
+          if (assets.logo) { const lh = 44, lw = Math.min(160, assets.logo.width * lh / assets.logo.height); x.drawImage(assets.logo, BW - lw - 12, BH - lh - 10, lw, lh); }
+          frames.push(x.getImageData(0, 0, BW, BH));
+        }
         await sleep(Math.max(0, 90 - (performance.now() - t0)));
       }
       hint(''); show('busy');
