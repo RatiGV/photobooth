@@ -261,12 +261,25 @@
     await flush();
     if (current && current.code === code && !uploaded.has(code)) $('qrNote').hidden = false;
   }
+  // Small countdown on the result screen until it returns to the start screen.
+  let backDeadline = 0, backTick = 0;
+  function showBackTimer(seconds) {
+    backDeadline = Date.now() + seconds * 1000;
+    clearInterval(backTick);
+    const el = $('backTimer');
+    const draw = () => { const left = Math.max(0, Math.ceil((backDeadline - Date.now()) / 1000)); el.textContent = '⏱ საწყის ეკრანზე დაბრუნება: ' + left + ' წმ'; };
+    draw(); el.hidden = false;
+    backTick = setInterval(draw, 250);
+  }
+  function hideBackTimer() { clearInterval(backTick); backTick = 0; $('backTimer').hidden = true; }
   function armIdle() {
     clearTimeout(idleT);
     idleT = setTimeout(reset, C.idle * 1000);
+    showBackTimer(C.idle);
   }
   function reset() {
     clearTimeout(idleT); clearTimeout(backT);
+    hideBackTimer();
     previewBrightness(B_PHOTO);
     current = null; busy = false;
     $('printArea').innerHTML = '';
@@ -322,6 +335,7 @@
     flush();
     $('resultMsg').textContent = 'ფოტო იბეჭდება! 🎉';
     backT = setTimeout(reset, C.afterPrint * 1000);
+    showBackTimer(C.afterPrint);
   }
   function goFullscreen() {
     if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
