@@ -187,6 +187,54 @@ function theme_head(): string
 {
     return '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' . "\n" . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@300;400;500;600&amp;family=Poppins:wght@300;400;500;600&amp;display=swap">' . "\n" . '<link rel="stylesheet" href="' . e(file_url('assets/theme.css')) . '">' . "\n";
 }
+// True if $ip is in the country list (inc/geo_ranges.php, from RIPE NCC), a local/private address, or allowed in config.php.
+function ip_allowed_for_admin(string $ip): bool
+{
+    if ($ip === '' || !filter_var($ip, FILTER_VALIDATE_IP)) {
+        return false;
+    }
+    if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+        return true;
+    }
+    foreach ((array)cfg('admin_allow_ips', []) as $rule) {
+        $rule = trim((string)$rule);
+        if ($rule === $ip) {
+            return true;
+        }
+        if (str_contains($rule, '/') && filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            [$net, $bits] = explode('/', $rule, 2);
+            $mask = (int)$bits === 0 ? 0 : (-1 << (32 - (int)$bits)) & 0xFFFFFFFF;
+            if (ip2long($net) !== false && (ip2long($ip) & $mask) === (ip2long($net) & $mask)) {
+                return true;
+            }
+        }
+    }
+    $file = PB_ROOT . '/inc/geo_ranges.php';
+    if (!is_file($file)) {
+        return true;
+    }
+    $geo = require $file;
+    if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+        [$list, $key] = [$geo['v4'], ip2long($ip)];
+        $cmp = fn($a, $b) => $a <=> $b;
+    } else {
+        [$list, $key] = [$geo['v6'], bin2hex(inet_pton($ip))];
+        $cmp = fn($a, $b) => strcmp($a, $b);
+    }
+    $lo = 0;
+    $hi = count($list) - 1;
+    while ($lo <= $hi) {
+        $mid = intdiv($lo + $hi, 2);
+        if ($cmp($key, $list[$mid][0]) < 0) {
+            $hi = $mid - 1;
+        } elseif ($cmp($key, $list[$mid][1]) > 0) {
+            $lo = $mid + 1;
+        } else {
+            return true;
+        }
+    }
+    return false;
+}
 function file_url(?string $rel): ?string
 {
     if (!$rel) {

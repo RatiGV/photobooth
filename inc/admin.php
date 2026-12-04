@@ -1,5 +1,12 @@
 <?php
 require __DIR__ . '/bootstrap.php';
+// Admin panel only from Georgia (config.php: 'admin_geo_lock' => false to turn off, 'admin_allow_ips' for exceptions)
+if (cfg('admin_geo_lock', true) && !ip_allowed_for_admin((string)($_SERVER['REMOTE_ADDR'] ?? ''))) {
+    http_response_code(403);
+    header('Content-Type: text/html; charset=utf-8');
+    header('X-Robots-Tag: noindex');
+    exit('<!DOCTYPE html><html lang="ka"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>403</title><body style="font-family:system-ui,sans-serif;max-width:520px;margin:15vh auto;padding:0 16px;color:#2a2a33"><h1 style="font-size:22px">წვდომა შეზღუდულია</h1><p>ადმინ პანელი ხელმისაწვდომია მხოლოდ საქართველოდან.</p><p style="color:#80808c;font-size:14px">თქვენი IP: ' . e($_SERVER['REMOTE_ADDR'] ?? '') . '</p></body></html>');
+}
 pb_session();
 header('X-Robots-Tag: noindex');
 header('Cache-Control: no-store');
