@@ -145,6 +145,12 @@ header('Cache-Control: no-cache');
   </div>
 </section>
 <button id="gear" class="ghost small" aria-label="პარამეტრები">⚙</button>
+<button id="galleryBtn" class="ghost small" aria-label="გალერეა">🖼</button>
+<div id="galleryPanel" hidden>
+  <div class="gal-head"><h2>გალერეა</h2><button id="galleryClose" class="ghost small" type="button">დახურვა</button></div>
+  <p id="galleryNote" class="note"></p>
+  <div id="galleryList" class="gal-list"></div>
+</div>
 <div id="status" title="ატვირთვის რიგი"></div>
 <div id="settings" hidden>
   <h2>ბუთის პარამეტრები</h2>

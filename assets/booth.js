@@ -250,17 +250,63 @@
     current = { ...r, code, url: await blobToDataURL(r.blob), printed: false };
     await Q.add({ op: 'upload', code, kind: r.kind, filter, takenAt: Date.now(), blob: r.blob, ext: r.ext });
     if (C.saveToDevice) saveLocal(r.blob, C.slug + '-' + code + '.' + r.ext);
-    $('out').src = current.url;
-    drawQR(C.guestUrl + code);
+    showResult();
+    busy = false;
+    await flush();
+    if (current && current.code === code && !uploaded.has(code)) $('qrNote').hidden = false;
+  }
+  // Result screen for `current` (new photo or one opened from the gallery)
+  function showResult() {
+    const r = current;
+    $('out').src = r.url;
+    drawQR(C.guestUrl + r.code);
     $('qrNote').hidden = true;
     $('print').hidden = r.kind !== 'photo';
     $('print').disabled = false;
     $('resultMsg').textContent = '';
+    clearTimeout(backT);
     show('result');
-    busy = false;
     armIdle();
-    await flush();
-    if (current && current.code === code && !uploaded.has(code)) $('qrNote').hidden = false;
+  }
+  /* ---------- booth gallery (no PIN): newest first, tap to reopen the result screen ---------- */
+  let galItems = [];
+  async function openGallery() {
+    $('settings').hidden = true; $('pinPanel').hidden = true;
+    $('galleryPanel').hidden = false;
+    const list = $('galleryList'), note = $('galleryNote');
+    list.innerHTML = ''; note.textContent = 'იტვირთება...';
+    const items = [];
+    for (const op of await Q.all()) if (op.op === 'upload') items.push({ code: op.code, kind: op.kind, taken: op.takenAt, blob: op.blob, ext: op.ext, local: true });
+    let offline = false;
+    try {
+      const r = await fetch(C.api + 'photos.php?e=' + encodeURIComponent(C.slug), { cache: 'no-store' });
+      const j = await r.json();
+      for (const p of (j.photos || [])) if (!items.some(i => i.code === p.code)) items.push(p);
+    } catch (e) { offline = true; }
+    items.sort((a, b) => (b.taken || 0) - (a.taken || 0));
+    galItems = items;
+    note.textContent = items.length ? (offline ? 'ოფლაინ: ჩანს მხოლოდ აუტვირთავი ფოტოები.' : items.length + ' ფაილი') : (offline ? 'ოფლაინ რეჟიმი, ფოტოები ვერ ჩაიტვირთა.' : 'ჯერ ფოტოები არ არის.');
+    items.forEach((it, idx) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'gal-item ghost';
+      const img = document.createElement('img'); img.loading = 'lazy'; img.alt = '';
+      if (it.local) blobToDataURL(it.blob).then(u => { img.src = u; }); else img.src = it.thumb;
+      const cap = document.createElement('span');
+      const d = it.taken ? new Date(it.taken) : null;
+      cap.textContent = (it.kind === 'boomerang' ? '🔁 ' : '📸 ') + (d ? [d.getHours(), d.getMinutes()].map(n => String(n).padStart(2, '0')).join(':') + ' · ' + [d.getDate(), d.getMonth() + 1].map(n => String(n).padStart(2, '0')).join('.') + '.' + d.getFullYear() : '') + (it.local ? ' · ატვირთვის მოლოდინში' : '');
+      b.append(img, cap);
+      b.addEventListener('click', () => openFromGallery(idx));
+      list.appendChild(b);
+    });
+  }
+  async function openFromGallery(idx) {
+    const it = galItems[idx]; if (!it || busy) return;
+    let blob = it.blob;
+    try { if (!blob) blob = await (await fetch(it.url, { cache: 'no-store' })).blob(); } catch (e) { $('galleryNote').textContent = 'ფოტო ვერ ჩაიტვირთა.'; return; }
+    current = { kind: it.kind, blob, ext: it.kind === 'boomerang' ? 'gif' : 'jpg', code: it.code, url: await blobToDataURL(blob), printed: false };
+    $('galleryPanel').hidden = true;
+    showResult();
+    if (it.local && !uploaded.has(it.code)) $('qrNote').hidden = false;
   }
   // Small countdown on the result screen until it returns to the start screen.
   let backDeadline = 0, backTick = 0;
@@ -413,7 +459,7 @@
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
     return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
   }
-  function openSettings() { $('pinPanel').hidden = true; $('settings').hidden = false; listCams(); agentStatus(); }
+  function openSettings() { $('pinPanel').hidden = true; $('galleryPanel').hidden = true; $('settings').hidden = false; listCams(); agentStatus(); }
   function closePin() { $('pinPanel').hidden = true; $('setPin').value = ''; $('setPinErr').hidden = true; }
   $('gear').addEventListener('click', () => {
     if (!C.settingsPin) return openSettings();
@@ -432,6 +478,8 @@
   });
   $('closeSet').addEventListener('click', () => { $('settings').hidden = true; });
   $('fs').addEventListener('click', goFullscreen);
+  $('galleryBtn').addEventListener('click', openGallery);
+  $('galleryClose').addEventListener('click', () => { $('galleryPanel').hidden = true; });
   if ($('agentCmdCopy')) $('agentCmdCopy').addEventListener('click', () => {
     const t = $('agentCmd').value, b = $('agentCmdCopy'), done = () => { b.textContent = 'დაკოპირდა ✓'; setTimeout(() => { b.textContent = 'კოპირება'; }, 1500); };
     if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, () => { $('agentCmd').select(); document.execCommand('copy'); done(); });

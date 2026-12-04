@@ -1,7 +1,7 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--page);color:var(--ink);font:18px/1.4 var(--font);overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--backdrop)}
-.glass,button,#qrBox,#status,#settings,.pin-box,.start-box{background:var(--glass);border:2px solid var(--glass-line);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.glass,button,#qrBox,#status,#settings,#galleryPanel,.pin-box,.start-box{background:var(--glass);border:2px solid var(--glass-line);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
 #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
 video,#cy{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
 #cy{position:absolute;inset:0}
@@ -102,3 +102,12 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 .back-bar{height:4px;border-radius:999px;background:rgba(51,51,51,.12);overflow:hidden}
 .back-bar span{display:block;height:100%;width:100%;border-radius:999px;background:#333}
 .back-timer[hidden]{display:none}
+#galleryBtn{position:fixed;top:76px;right:14px;opacity:.7;z-index:5;width:52px;height:52px;min-height:0;padding:0;font-size:22px}
+#galleryPanel{position:fixed;top:12px;right:12px;bottom:12px;width:min(420px,calc(100% - 24px));padding:22px;overflow:auto;border-radius:32px;z-index:10;background:rgba(246,243,248,.75)}
+#galleryPanel[hidden]{display:none}
+.gal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:-22px;padding:6px 0;margin:-6px 0 4px;z-index:1}
+.gal-head h2{margin:0;font-weight:600}
+.gal-list{display:flex;flex-direction:column;gap:14px}
+.gal-item{display:block;width:100%;padding:6px;border-radius:22px;text-align:left;min-height:0;background:rgba(255,255,255,.5)}
+.gal-item img{display:block;width:100%;height:auto;border-radius:16px;background:#fff}
+.gal-item span{display:block;font-size:13px;font-weight:500;color:var(--muted);padding:6px 6px 0}
