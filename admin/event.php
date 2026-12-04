@@ -48,8 +48,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'photo_count' => (int)($_POST['photo_count'] ?? 2) === 1 ? 1 : 2,
         'single_slot_x' => $clamp($_POST['single_slot_x'] ?? 350, 0, 1000),
         'single_slot_y' => $clamp($_POST['single_slot_y'] ?? 330, 0, 1450),
-        'single_slot_w' => $clamp($_POST['single_slot_w'] ?? 460, 50, 1051),
-        'single_slot_h' => $clamp($_POST['single_slot_h'] ?? 850, 50, 1500),
+        // width/height are entered in percent of the sheet (1051 x 1500 px) and stored in px
+        'single_slot_w' => $clamp(round((float)str_replace(',', '.', (string)($_POST['single_slot_w_pct'] ?? 43.8)) / 100 * 1051), 50, 1051),
+        'single_slot_h' => $clamp(round((float)str_replace(',', '.', (string)($_POST['single_slot_h_pct'] ?? 56.7)) / 100 * 1500), 50, 1500),
         'save_to_device' => isset($_POST['save_to_device']) ? 1 : 0,
         'is_active' => isset($_POST['is_active']) ? 1 : 0,
         'settings_pin_enabled' => isset($_POST['settings_pin_enabled']) ? 1 : 0,
@@ -222,10 +223,10 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
         <div class="grid4 slot-fields">
           <div><label for="single_slot_x">X (მარცხნიდან)</label><input id="single_slot_x" name="single_slot_x" type="number" min="0" max="1000" value="<?= (int)$data['single_slot_x'] ?>"></div>
           <div><label for="single_slot_y">Y (ზემოდან)</label><input id="single_slot_y" name="single_slot_y" type="number" min="0" max="1450" value="<?= (int)$data['single_slot_y'] ?>"></div>
-          <div><label for="single_slot_w">სიგანე</label><input id="single_slot_w" name="single_slot_w" type="number" min="50" max="1051" value="<?= (int)$data['single_slot_w'] ?>"></div>
-          <div><label for="single_slot_h">სიმაღლე</label><input id="single_slot_h" name="single_slot_h" type="number" min="50" max="1500" value="<?= (int)$data['single_slot_h'] ?>"></div>
+          <div><label for="single_slot_w">სიგანე (%)</label><input id="single_slot_w" name="single_slot_w_pct" type="number" min="5" max="100" step="0.1" value="<?= round((int)$data['single_slot_w'] / 1051 * 100, 1) ?>"></div>
+          <div><label for="single_slot_h">სიმაღლე (%)</label><input id="single_slot_h" name="single_slot_h_pct" type="number" min="5" max="100" step="0.1" value="<?= round((int)$data['single_slot_h'] / 1500 * 100, 1) ?>"></div>
         </div>
-        <small>წითელი ჩარჩო გადახედვაში = ფოტოს ადგილი. ფოტო ავსებს მას (ზედმეტი იჭრება). ცოტა დიდი აიღე ფანჯარაზე, overlay კიდეებს დაფარავს.</small>
+        <small>სიგანე = % ფურცლის სიგანიდან (1051 px), სიმაღლე = % ფურცლის სიმაღლიდან (1500 px). წითელი ჩარჩო გადახედვაში = ფოტოს ადგილი. ფოტო ავსებს მას (ზედმეტი იჭრება). ცოტა დიდი აიღე ფანჯარაზე, overlay კიდეებს დაფარავს.</small>
       </div>
       <div>
         <label>გადახედვა (ბეჭდვა, ვერტიკალური)</label>
@@ -241,7 +242,7 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
       function draw() {
         x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height);
         if (imgs.bg) cover(imgs.bg);
-        var sx = val('single_slot_x') * k, sy = val('single_slot_y') * k, sw = val('single_slot_w') * k, sh = val('single_slot_h') * k;
+        var sx = val('single_slot_x') * k, sy = val('single_slot_y') * k, sw = val('single_slot_w') / 100 * 1051 * k, sh = val('single_slot_h') / 100 * 1500 * k;
         x.fillStyle = '#8f98ad'; x.fillRect(sx, sy, sw, sh);
         x.save(); x.translate(sx + sw / 2, sy + sh / 2); x.rotate(Math.PI / 2); x.fillStyle = '#fff'; x.font = '600 16px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('ფოტო ↑', 0, 0); x.restore();
         if (imgs.overlay) cover(imgs.overlay);
