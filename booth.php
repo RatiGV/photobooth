@@ -109,11 +109,12 @@ header('Cache-Control: no-cache');
 <div id="stage">
   <video id="v" autoplay playsinline muted></video>
   <canvas id="cy" hidden></canvas>
+  <?php if ($startBg): ?><div id="liveFrame" aria-hidden="true" style="background-image:url('<?= e($startBg) ?>')"></div><?php endif; ?>
   <div id="count" aria-live="assertive"></div>
   <div id="flash"></div>
   <div id="hint"></div>
 </div>
-<section id="start" class="screen"<?= $startBg ? ' style="--start-bg:url(\'' . e($startBg) . '\')"' : '' ?>>
+<section id="start" class="screen">
   <div class="start-box">
     <div class="waves" aria-hidden="true">
       <svg width="0" height="0" style="position:absolute"><defs>

@@ -13,7 +13,9 @@ video,#cy{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
 #hint:not(:empty){background:var(--glass-hi);border:2px solid var(--glass-line);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
 .screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px}
 .screen[hidden]{display:none}
-#start{background:var(--start-bg,none) center/cover no-repeat;align-items:flex-end}
+#start{align-items:flex-end}
+/* start screen background stays over the live camera on the start screen and while taking photos/GIF */
+#liveFrame{position:absolute;inset:0;background:center/cover no-repeat;pointer-events:none}
 .start-box{text-align:center;width:100%;max-width:980px;padding:30px 28px 26px;margin-bottom:2vh;border-radius:36px;background:rgba(255,255,255,.5);border-width:3px}
 .start-box .orb{width:64px;height:64px;margin-bottom:10px}
 .start-box h1{font-size:clamp(28px,4.2vw,52px);font-weight:500;line-height:1.15;margin:0 0 22px;color:var(--ink)}
