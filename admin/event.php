@@ -232,18 +232,19 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
         <small>სიგანე = % ფურცლის სიგანიდან (1051 px). სიმაღლე ავტომატურად ერგება კამერის პროპორციას, ამიტომ ფოტო მთლიანად ჩანს. წითელი ჩარჩო გადახედვაში = ფოტოს ადგილი. ცოტა დიდი აიღე ფანჯარაზე, overlay კიდეებს დაფარავს.</small>
       </div>
       <div>
-        <label>გადახედვა (ბეჭდვა, ვერტიკალური)</label>
-        <canvas id="singlePreview" width="336" height="480" class="single-preview" data-bg="<?= e(file_url($data['single_background_file'] ?? null) ?? '') ?>" data-overlay="<?= e(file_url($data['single_overlay_file'] ?? null) ?? '') ?>"></canvas>
+        <label>გადახედვა (ჰორიზონტალური, როგორც ეკრანზე ჩანს)</label>
+        <canvas id="singlePreview" width="480" height="336" class="single-preview" data-bg="<?= e(file_url($data['single_background_file'] ?? null) ?? '') ?>" data-overlay="<?= e(file_url($data['single_overlay_file'] ?? null) ?? '') ?>"></canvas>
       </div>
     </div>
     <script>
     (function () {
-      var cv = document.getElementById('singlePreview'), x = cv.getContext('2d'), k = cv.width / 1051, imgs = { bg: null, overlay: null };
+      var cv = document.getElementById('singlePreview'), x = cv.getContext('2d'), k = cv.height / 1051, imgs = { bg: null, overlay: null };
       function load(key, src) { if (!src) { imgs[key] = null; draw(); return; } var i = new Image(); i.onload = function () { imgs[key] = i; draw(); }; i.src = src; }
       function cover(img) { var s = Math.max(1051 / img.width, 1500 / img.height), w = img.width * s, h = img.height * s; x.drawImage(img, (1051 - w) / 2 * k, (1500 - h) / 2 * k, w * k, h * k); }
       function val(id) { return +document.getElementById(id).value || 0; }
       function draw() {
-        x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height);
+        x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height);
+        x.translate(0, cv.height); x.rotate(-Math.PI / 2); // portrait sheet turned 90° counter-clockwise = landscape view
         if (imgs.bg) cover(imgs.bg);
         var sx = val('single_slot_x') * k, sy = val('single_slot_y') * k, swp = Math.round(val('single_slot_w') / 100 * 1051), shp = Math.min(1500, Math.round(swp * 16 / 9)), sw = swp * k, sh = shp * k;
         document.getElementById('single_slot_h_info').textContent = 'ავტომატურად: ' + shp + ' px (' + (shp / 15).toFixed(1) + '%), კამერის პროპორციით';
