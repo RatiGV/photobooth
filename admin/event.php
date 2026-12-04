@@ -234,7 +234,7 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
       <div><label for="agent_url">ბეჭდვის დამხმარის მისამართი</label><input id="agent_url" name="agent_url" value="<?= e($data['agent_url'] ?: 'http://localhost:9180') ?>"></div>
       <div><label for="agent_token">დამხმარის ტოკენი (ცარიელი = ავტომატურად შეიქმნება)</label><div class="copy-row"><input id="agent_token" name="agent_token" value="<?= e($data['agent_token']) ?>" autocomplete="off" spellcheck="false"><?php if ($data['agent_token']): ?><button class="btn small" type="button" data-copy="<?= e($data['agent_token']) ?>">კოპირება</button><?php endif; ?></div></div>
     </div>
-    <?php if ($data['print_mode'] === 'local_agent' && $data['agent_token']): $origin = preg_replace('#^(https?://[^/]+).*$#', '$1', base_url()); $cmd = 'curl -fsSL ' . base_url('tools/print-agent/pb_print_agent.py') . ' -o pb_print_agent.py && python3 pb_print_agent.py --install --printer EpsonL386 --token ' . $data['agent_token'] . ' --origin ' . $origin; ?>
+    <?php if ($data['print_mode'] === 'local_agent' && $data['agent_token']): $origin = preg_replace('#^(https?://[^/]+).*$#', '$1', base_url()); $cmd = 'curl -fsSL ' . base_url('tools/print-agent/pb_print_agent.py') . ' -o pb_print_agent.py && python3 pb_print_agent.py --install --printer EpsonL386 --token ' . $data['agent_token'] . ' --origin ' . $origin . ' --booth-url ' . booth_url($data); ?>
     <label>დამხმარის დაყენების ბრძანება (Linux Terminal-ში, ბუთის მოწყობილობაზე)</label>
     <div class="copy-row"><input readonly value="<?= e($cmd) ?>"><button class="btn small" type="button" data-copy="<?= e($cmd) ?>">კოპირება</button></div>
     <?php endif; ?>

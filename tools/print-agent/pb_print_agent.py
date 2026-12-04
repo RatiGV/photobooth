@@ -22,7 +22,7 @@ import tempfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
-VERSION = "1.2"
+VERSION = "1.3"
 QUALITIES = ("high", "normal", "draft")
 MAX_BYTES = 25 * 1024 * 1024
 CFG = {}
@@ -143,36 +143,95 @@ class Handler(BaseHTTPRequestHandler):
                 pass
 
 
+START_SH = r"""#!/bin/bash
+# Smart Academy Photo Booth: start the print helper, check the printer, open the booth.
+# Created by: pb_print_agent.py --install   (ChromeOS Launcher: "Photo Booth")
+DIR="$HOME/.local/share/pb-print-agent"
+PORT=__PORT__
+PRINTER=__PRINTER__
+BOOTH_URL=__BOOTH_URL__
+RUN=(__RUN__)
+status() { curl -s --max-time 2 "http://localhost:$PORT/status"; }
+echo "Photo Booth: ირთვება..."
+sudo systemctl start cups >/dev/null 2>&1
+sudo cupsenable "$PRINTER" >/dev/null 2>&1
+sudo cupsaccept "$PRINTER" >/dev/null 2>&1
+systemctl --user daemon-reload >/dev/null 2>&1
+systemctl --user restart pb-print-agent >/dev/null 2>&1
+OK=""
+for i in $(seq 1 10); do OK=$(status) && [ -n "$OK" ] && break; OK=""; sleep 1; done
+if [ -z "$OK" ]; then
+  # service manager not available: run the helper directly in the background
+  pkill -f "pb-print-agent/pb_print_agent.py" >/dev/null 2>&1
+  setsid nohup "${RUN[@]}" >"$DIR/agent.log" 2>&1 < /dev/null &
+  for i in $(seq 1 10); do OK=$(status) && [ -n "$OK" ] && break; OK=""; sleep 1; done
+fi
+echo
+if [ -z "$OK" ]; then
+  echo "❌ ბეჭდვის დამხმარე ვერ ჩაირთო."
+  tail -n 15 "$DIR/agent.log" 2>/dev/null
+  echo; read -r -p "დააჭირე Enter-ს დასახურად..." _
+  exit 1
+fi
+if echo "$OK" | grep -q '"ready": true'; then
+  echo "✅ პრინტერი მზადაა ($PRINTER)"
+else
+  echo "⚠️ დამხმარე მუშაობს, მაგრამ პრინტერი არ არის მზად:"
+  echo "$OK"
+  echo "შეამოწმე: პრინტერი ჩართულია, USB შეერთებულია და Settings → Linux → USB devices-ში Epson ჩართულია."
+fi
+if [ -n "$BOOTH_URL" ]; then
+  echo "ბუთი იხსნება Chrome-ში..."
+  (xdg-open "$BOOTH_URL" || garcon-url-handler "$BOOTH_URL") >/dev/null 2>&1 &
+fi
+echo; echo "ეს ფანჯარა 8 წამში დაიხურება."; sleep 8
+"""
+
+DESKTOP = """[Desktop Entry]
+Type=Application
+Name=Photo Booth
+Comment=Start the photo booth printer helper and open the booth
+Exec=bash {start}
+Icon=printer
+Terminal=true
+Categories=Utility;
+"""
+
+
 def install(args):
-    """Install as a systemd user service that starts with the Linux container."""
+    """Install the helper: auto-start service, a start script and a ChromeOS Launcher app ("Photo Booth")."""
+    import shlex
     script = os.path.abspath(__file__)
     target_dir = os.path.expanduser("~/.local/share/pb-print-agent")
     os.makedirs(target_dir, exist_ok=True)
     target = os.path.join(target_dir, "pb_print_agent.py")
     if script != target:
         shutil.copyfile(script, target)
-    opts = " ".join("--lp-option '%s'" % o for o in args.lp_option)
-    origins = " ".join("--origin '%s'" % o for o in args.origin)
-    unit = f"""[Unit]
-Description=Smart Academy Photo Booth print helper
-After=network.target
-
-[Service]
-ExecStart=/usr/bin/python3 {target} --host {args.host} --port {args.port} --printer '{args.printer}' --token '{args.token}' --media-prefix '{args.media_prefix}' --save-dir '{args.save_dir}' {origins} {opts}
-Restart=always
-RestartSec=3
-
-[Install]
-WantedBy=default.target
-"""
+    run = ["/usr/bin/python3", target, "--host", args.host, "--port", str(args.port), "--printer", args.printer, "--token", args.token, "--media-prefix", args.media_prefix, "--save-dir", args.save_dir]
+    for o in args.origin:
+        run += ["--origin", o]
+    for o in args.lp_option:
+        run += ["--lp-option", o]
+    unit = "[Unit]\nDescription=Smart Academy Photo Booth print helper\nAfter=network.target\n\n[Service]\nExecStart=" + " ".join(shlex.quote(a) for a in run) + "\nRestart=always\nRestartSec=3\n\n[Install]\nWantedBy=default.target\n"
     unit_dir = os.path.expanduser("~/.config/systemd/user")
     os.makedirs(unit_dir, exist_ok=True)
     with open(os.path.join(unit_dir, "pb-print-agent.service"), "w") as fh:
         fh.write(unit)
-    for cmd in (["systemctl", "--user", "daemon-reload"], ["systemctl", "--user", "enable", "--now", "pb-print-agent.service"], ["systemctl", "--user", "restart", "pb-print-agent.service"]):
-        subprocess.run(cmd, check=True)
-    print("Installed and started: systemctl --user status pb-print-agent")
-    print("Test in Chrome: http://localhost:%d/status" % args.port)
+    start = os.path.join(target_dir, "start.sh")
+    body = (START_SH.replace("__PORT__", str(args.port)).replace("__PRINTER__", shlex.quote(args.printer))
+            .replace("__BOOTH_URL__", shlex.quote(args.booth_url or "")).replace("__RUN__", " ".join(shlex.quote(a) for a in run)))
+    with open(start, "w") as fh:
+        fh.write(body)
+    os.chmod(start, 0o755)
+    app_dir = os.path.expanduser("~/.local/share/applications")
+    os.makedirs(app_dir, exist_ok=True)
+    with open(os.path.join(app_dir, "photobooth.desktop"), "w") as fh:
+        fh.write(DESKTOP.format(start=start))
+    for cmd in (["systemctl", "--user", "daemon-reload"], ["systemctl", "--user", "enable", "pb-print-agent.service"]):
+        subprocess.run(cmd, capture_output=True)
+    print("Installed. Starting...")
+    subprocess.run(["bash", start])
+    print("After every restart open: Launcher -> Linux apps -> Photo Booth")
 
 
 def main():
@@ -185,6 +244,7 @@ def main():
     p.add_argument("--lp-option", action="append", default=[], help="extra lp option, e.g. media=... (repeatable)")
     p.add_argument("--save-dir", default="~/PhotoBooth", help="folder for saved photos (ChromeOS Files: Linux files)")
     p.add_argument("--media-prefix", default="PMPHOTO_", help="MediaType prefix for the quality setting (Epson photo paper: PMPHOTO_), empty to ignore quality")
+    p.add_argument("--booth-url", default="", help="booth page opened by the Photo Booth launcher app")
     p.add_argument("--install", action="store_true", help="install as a service that starts automatically")
     args = p.parse_args()
     if not args.origin:

@@ -77,8 +77,8 @@ sudo lpinfo -m | grep -i L386</code></pre>
     <ol>
       <li>ადმინ პანელში გახსენი ღონისძიება → „ბეჭდვა და შენახვა" → ბეჭდვის რეჟიმი: <b>USB პრინტერი ბეჭდვის დამხმარით</b> → შენახვა.</li>
       <li>იქვე გამოჩნდება <b>დამხმარის დაყენების ბრძანება</b> უკვე შენი ტოკენით: დააკოპირე და გაუშვი Terminal-ში. ან დააკოპირე აქედან:
-        <pre><code>curl -fsSL https://smartacademy.ge/photobooth/tools/print-agent/pb_print_agent.py -o pb_print_agent.py && python3 pb_print_agent.py --install --printer EpsonL386 --token 2f0cd5dc34b065dd284a4dc91dc4dc32 --origin https://smartacademy.ge</code></pre>
-        ბოლოს უნდა დაწეროს: <code>Installed and started</code>.</li>
+        <pre><code>curl -fsSL https://smartacademy.ge/photobooth/tools/print-agent/pb_print_agent.py -o pb_print_agent.py && python3 pb_print_agent.py --install --printer EpsonL386 --token 2f0cd5dc34b065dd284a4dc91dc4dc32 --origin https://smartacademy.ge --booth-url https://smartacademy.ge/photobooth/booth/graduation-2026-n2</code></pre>
+        ბოლოს უნდა დაწეროს: <code>✅ პრინტერი მზადაა</code> და გაიხსნება ბუთი.</li>
       <li>შემოწმება: დააკოპირე და გახსენი Chrome-ის ახალ ჩანართში. უნდა აჩვენოს <code>"ready": true</code>.
         <pre><code>http://localhost:9180/status</code></pre></li>
     </ol>
@@ -100,8 +100,8 @@ sudo lpinfo -m | grep -i L386</code></pre>
   </section>
   <section class="card">
     <h2>ყოველ ჩართვაზე</h2>
-    <p>Pixel Slate-ის გადატვირთვის შემდეგ Linux თავისით არ ირთვება: გახსენი <b>Terminal</b> ერთხელ (შემდეგ შეგიძლია დახურო). დამხმარე ავტომატურად ჩაირთვება. თუ დამხმარე არ მუშაობს, ბუთი დაბეჭდავს ჩვეულებრივი დიალოგით.</p>
-    <p class="muted">სერვისის მართვა: <code>systemctl --user status pb-print-agent</code>, ჟურნალი: <code>journalctl --user -u pb-print-agent -n 50</code></p>
+    <p>Pixel Slate-ის გადატვირთვის შემდეგ გახსენი <b>Launcher → Linux apps → Photo Booth</b> (შეგიძლია მიამაგრო ქვედა პანელზე: მარჯვენა ღილაკი → Pin to shelf). ის თავად ჩართავს Linux-ს, ბეჭდვის სისტემას და დამხმარეს, შეამოწმებს პრინტერს (✅) და გახსნის ბუთს.</p>
+    <p class="muted">თუ ❌ ან ⚠️ გამოჩნდა: შეამოწმე, რომ Epson ჩართულია და Settings → Linux → USB devices-ში ჩართულია. ჟურნალი: <code>~/.local/share/pb-print-agent/agent.log</code></p>
   </section>
 </main>
 <script>
