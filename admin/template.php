@@ -10,7 +10,15 @@ $SW = $W - 2 * $M;
 $SH = (int)round($SW * 2 / 3);
 $TOP = 60;
 $GAP = 30;
-$slots = [[$M, $TOP], [$M, $TOP + $SH + $GAP]];
+// Photo size from the event (percent), same formula as booth.js: shrink around the original centres
+$ev = isset($_GET['id']) ? event_by_id((int)$_GET['id']) : null;
+$scale = max(30, min(100, (int)($ev['photo_scale'] ?? 100))) / 100;
+$PW = (int)(round($SW * $scale / 2) * 2);
+$PH = (int)round($PW * 2 / 3);
+$slots = [];
+foreach ([$TOP + $SH / 2, $TOP + $SH + $GAP + $SH / 2] as $cy) {
+    $slots[] = [(int)round($W / 2 - $PW / 2), (int)round($cy - $PH / 2)];
+}
 $im = imagecreatetruecolor($W, $H);
 $bg = imagecolorallocate($im, 236, 236, 240);
 $grid = imagecolorallocate($im, 222, 222, 228);
@@ -27,9 +35,9 @@ for ($y = 0; $y < $H; $y += 50) {
     imageline($im, 0, $y, $W, $y, $grid);
 }
 foreach ($slots as $i => [$sx, $sy]) {
-    imagefilledrectangle($im, $sx - 8, $sy - 8, $sx + $SW + 7, $sy + $SH + 7, $frame);
-    imagefilledrectangle($im, $sx, $sy, $sx + $SW - 1, $sy + $SH - 1, $slot);
-    $label = 'PHOTO ' . ($i + 1) . ':  x=' . $sx . '  y=' . $sy . '  ' . $SW . ' x ' . $SH . ' px';
+    imagefilledrectangle($im, $sx - 8, $sy - 8, $sx + $PW + 7, $sy + $PH + 7, $frame);
+    imagefilledrectangle($im, $sx, $sy, $sx + $PW - 1, $sy + $PH - 1, $slot);
+    $label = 'PHOTO ' . ($i + 1) . ':  x=' . $sx . '  y=' . $sy . '  ' . $PW . ' x ' . $PH . ' px  (' . (int)round($scale * 100) . '%)';
     imagestring($im, 5, $sx + 24, $sy + 20, $label, $ink);
     imagestring($im, 3, $sx + 24, $sy + 44, 'white frame (optional): 8 px around', $ink);
 }

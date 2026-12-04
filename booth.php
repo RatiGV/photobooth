@@ -83,6 +83,7 @@ $conf = [
     'mirrorOutput' => (bool)$ev['mirror_output'],
     'saveToDevice' => (bool)$ev['save_to_device'],
     'photoFrame' => (bool)($ev['photo_frame'] ?? 1),
+    'photoScale' => max(30, min(100, (int)($ev['photo_scale'] ?? 100))),
     'mpBase' => base_url('assets/vendor/mediapipe/'),
     'mpModel' => base_url('assets/models/face_landmarker.task'),
     'fxBase' => base_url('assets/fx/'),

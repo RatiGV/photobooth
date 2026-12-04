@@ -2,8 +2,11 @@
   'use strict';
   const C = window.PB;
   // 9x13 photo paper = 89x127 mm at 300 DPI
-  const W = 1051, H = 1500, M = 50, SW = W - 2 * M, SH = Math.round(SW * 2 / 3), TOP = 60, GAP = 30;
-  const SLOTS = [{ x: M, y: TOP }, { x: M, y: TOP + SH + GAP }];
+  const W = 1051, H = 1500, M = 50, SW0 = W - 2 * M, SH0 = Math.round(SW0 * 2 / 3), TOP = 60, GAP = 30;
+  // Photo size from admin (percent): both photos shrink around their original centres; footer area stays at FOOT_Y.
+  const SCALE = Math.max(0.3, Math.min(1, (C.photoScale || 100) / 100));
+  const SW = Math.round(SW0 * SCALE / 2) * 2, SH = Math.round(SW * 2 / 3), FOOT_Y = TOP + 2 * SH0 + GAP + 16;
+  const SLOTS = [TOP + SH0 / 2, TOP + SH0 + GAP + SH0 / 2].map(cy => ({ x: Math.round(W / 2 - SW / 2), y: Math.round(cy - SH / 2) }));
   const BW = 540, BH = 360; // boomerang size
   const CODE_ALPHABET = '23456789abcdefghjkmnpqrstuvwxyz';
   const $ = id => document.getElementById(id);
@@ -157,7 +160,7 @@
     const x = c.getContext('2d');
     if (assets.bg) drawCover(x, assets.bg, W, H); else { const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#f4a3b4'); g.addColorStop(0.5, '#d9a6e0'); g.addColorStop(1, '#a99bf0'); x.fillStyle = g; x.fillRect(0, 0, W, H); }
     shots.forEach((s, i) => { const p = SLOTS[i]; if (C.photoFrame !== false) { x.fillStyle = '#fff'; x.fillRect(p.x - 8, p.y - 8, SW + 16, SH + 16); } x.drawImage(s, p.x, p.y); });
-    const by = SLOTS[1].y + SH + 16, bh = H - by;
+    const by = FOOT_Y, bh = H - by;
     const txt = (C.footerText || '').trim();
     x.textBaseline = 'middle';
     if (txt) { x.fillStyle = C.footerColor; x.font = '700 56px system-ui,"Noto Sans Georgian",sans-serif'; x.textAlign = 'left'; x.fillText(txt, M, by + bh / 2, W - 2 * M - 300); }

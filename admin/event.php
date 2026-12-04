@@ -8,7 +8,7 @@ if ($id && !$ev) {
     exit('Event not found');
 }
 $filters = pb_filters();
-$defaults = ['name' => '', 'slug' => '', 'start_text' => 'დააჭირე ღილაკს და გაიღიმე!', 'footer_text' => 'Graduation 2026', 'footer_color' => '#ffffff', 'countdown_seconds' => 3, 'between_seconds' => 2, 'after_print_seconds' => 5, 'idle_seconds' => 30, 'print_copies' => 1, 'print_mode' => 'browser', 'epson_email' => '', 'agent_url' => 'http://localhost:9180', 'agent_token' => '', 'print_quality' => 'high', 'filters' => implode(',', array_keys($filters)), 'default_filter' => 'none', 'brightness' => 20, 'gif_brightness' => 20, 'boomerang_enabled' => 1, 'boomerang_frames' => 16, 'mirror_output' => 0, 'photo_frame' => 1, 'save_to_device' => 1, 'is_active' => 1, 'background_file' => null, 'logo_file' => null, 'start_bg_file' => null, 'gallery_password_hash' => null, 'booth_pin_hash' => null, 'settings_pin_enabled' => 0, 'settings_pin_hash' => null];
+$defaults = ['name' => '', 'slug' => '', 'start_text' => 'დააჭირე ღილაკს და გაიღიმე!', 'footer_text' => 'Graduation 2026', 'footer_color' => '#ffffff', 'countdown_seconds' => 3, 'between_seconds' => 2, 'after_print_seconds' => 5, 'idle_seconds' => 30, 'print_copies' => 1, 'print_mode' => 'browser', 'epson_email' => '', 'agent_url' => 'http://localhost:9180', 'agent_token' => '', 'print_quality' => 'high', 'filters' => implode(',', array_keys($filters)), 'default_filter' => 'none', 'brightness' => 20, 'gif_brightness' => 20, 'boomerang_enabled' => 1, 'boomerang_frames' => 16, 'mirror_output' => 0, 'photo_frame' => 1, 'photo_scale' => 100, 'save_to_device' => 1, 'is_active' => 1, 'background_file' => null, 'logo_file' => null, 'start_bg_file' => null, 'gallery_password_hash' => null, 'booth_pin_hash' => null, 'settings_pin_enabled' => 0, 'settings_pin_hash' => null];
 $data = $ev ?: $defaults;
 $error = '';
 $clamp = fn($v, int $min, int $max): int => max($min, min($max, (int)$v));
@@ -44,6 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'boomerang_frames' => $clamp($_POST['boomerang_frames'] ?? 16, 8, 30),
         'mirror_output' => isset($_POST['mirror_output']) ? 1 : 0,
         'photo_frame' => isset($_POST['photo_frame']) ? 1 : 0,
+        'photo_scale' => $clamp($_POST['photo_scale'] ?? 100, 30, 100),
         'save_to_device' => isset($_POST['save_to_device']) ? 1 : 0,
         'is_active' => isset($_POST['is_active']) ? 1 : 0,
         'settings_pin_enabled' => isset($_POST['settings_pin_enabled']) ? 1 : 0,
@@ -167,8 +168,10 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
         <label for="background_file">ფონი (Graduation ვიზუალი), იდეალური ზომა 1051×1500 px</label>
         <?php if ($data['background_file']): ?><img class="preview" src="<?= e(file_url($data['background_file'])) ?>" alt=""><label class="check"><input type="checkbox" name="remove_background_file"> წაშლა</label><?php endif; ?>
         <input id="background_file" name="background_file" type="file" accept="image/jpeg,image/png,image/webp">
-        <small>ფოტოები დაიდება ამ ფონზე. <a href="<?= e(base_url('admin/template.php')) ?>">⬇ ჩამოტვირთე შაბლონი</a> (1051×1500, ფოტოების ზუსტი ადგილებით) და ფონი ამის მიხედვით დააპროექტე.</small>
+        <small>ფოტოები დაიდება ამ ფონზე. <a href="<?= e(base_url('admin/template.php' . ($ev ? '?id=' . $ev['id'] : ''))) ?>">⬇ ჩამოტვირთე შაბლონი</a> (1051×1500, ფოტოების ზუსტი ადგილებით) და ფონი ამის მიხედვით დააპროექტე.</small>
         <label class="check"><input type="checkbox" name="photo_frame"<?= $chk($data['photo_frame'] ?? 1) ?>> თეთრი ჩარჩო ფოტოების გარშემო</label>
+        <label for="photo_scale">ფოტოების ზომა (%): 100 = სრული ზომა, ნაკლები = პატარა, ადგილზე დარჩება</label>
+        <input id="photo_scale" name="photo_scale" type="number" min="30" max="100" step="5" value="<?= (int)($data['photo_scale'] ?? 100) ?>">
       </div>
       <div>
         <label for="logo_file">ლოგო (PNG, გამჭვირვალე ფონით)</label>
