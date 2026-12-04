@@ -180,34 +180,36 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
   </section>
   <section class="card">
     <h2>ბეჭდვის დიზაინი: 2 ფოტო (9×13, 89×127 მმ)</h2>
-    <div class="grid2">
-      <div>
-        <label for="background_file">ფონი (Graduation ვიზუალი), იდეალური ზომა 1051×1500 px</label>
-        <?php if ($data['background_file']): ?><img class="preview" src="<?= e(file_url($data['background_file'])) ?>" alt=""><label class="check"><input type="checkbox" name="remove_background_file"> წაშლა</label><?php endif; ?>
-        <input id="background_file" name="background_file" type="file" accept="image/jpeg,image/png,image/webp">
-        <small>ფოტოები დაიდება ამ ფონზე. <a href="<?= e(base_url('admin/template.php' . ($ev ? '?id=' . $ev['id'] : ''))) ?>">⬇ ჩამოტვირთე შაბლონი</a> (1051×1500, ფოტოების ზუსტი ადგილებით) და ფონი ამის მიხედვით დააპროექტე.</small>
-        <label class="check"><input type="checkbox" name="photo_frame"<?= $chk($data['photo_frame'] ?? 1) ?>> თეთრი ჩარჩო ფოტოების გარშემო</label>
-        <label for="photo_scale">ფოტოების ზომა (%): 100 = სრული ზომა, ნაკლები = პატარა, ადგილზე დარჩება</label>
-        <input id="photo_scale" name="photo_scale" type="number" min="30" max="100" step="5" value="<?= (int)($data['photo_scale'] ?? 100) ?>">
+    <div class="design-cols">
+      <div class="col-left">
+          <label for="background_file">ფონი (Graduation ვიზუალი), იდეალური ზომა 1051×1500 px</label>
+          <?php if ($data['background_file']): ?><img class="preview" src="<?= e(file_url($data['background_file'])) ?>" alt=""><label class="check"><input type="checkbox" name="remove_background_file"> წაშლა</label><?php endif; ?>
+          <input id="background_file" name="background_file" type="file" accept="image/jpeg,image/png,image/webp">
+          <small>ფოტოები დაიდება ამ ფონზე. <a href="<?= e(base_url('admin/template.php' . ($ev ? '?id=' . $ev['id'] : ''))) ?>">⬇ ჩამოტვირთე შაბლონი</a> (1051×1500, ფოტოების ზუსტი ადგილებით) და ფონი ამის მიხედვით დააპროექტე.</small>
+          <label class="check"><input type="checkbox" name="photo_frame"<?= $chk($data['photo_frame'] ?? 1) ?>> თეთრი ჩარჩო ფოტოების გარშემო</label>
+          <label for="photo_scale">ფოტოების ზომა (%): 100 = სრული ზომა, ნაკლები = პატარა, ადგილზე დარჩება</label>
+          <input id="photo_scale" name="photo_scale" type="number" min="30" max="100" step="5" value="<?= (int)($data['photo_scale'] ?? 100) ?>">
+        <div class="mt"><label for="footer_color">წარწერის ფერი</label><input id="footer_color" name="footer_color" type="color" value="<?= e($data['footer_color']) ?>"></div>
+        <div>
+          <label for="logo_file">ლოგო (PNG, გამჭვირვალე ფონით)</label>
+          <?php if ($data['logo_file']): ?><img class="preview logo" src="<?= e(file_url($data['logo_file'])) ?>" alt=""><label class="check"><input type="checkbox" name="remove_logo_file"> წაშლა</label><?php endif; ?>
+          <input id="logo_file" name="logo_file" type="file" accept="image/png,image/webp,image/jpeg">
+        </div>
+        <div><label for="footer_text">ქვედა წარწერა</label><input id="footer_text" name="footer_text" value="<?= e($data['footer_text']) ?>"></div>
       </div>
-      <div>
-        <label for="logo_file">ლოგო (PNG, გამჭვირვალე ფონით)</label>
-        <?php if ($data['logo_file']): ?><img class="preview logo" src="<?= e(file_url($data['logo_file'])) ?>" alt=""><label class="check"><input type="checkbox" name="remove_logo_file"> წაშლა</label><?php endif; ?>
-        <input id="logo_file" name="logo_file" type="file" accept="image/png,image/webp,image/jpeg">
-      </div>
-      <div><label for="footer_text">ქვედა წარწერა</label><input id="footer_text" name="footer_text" value="<?= e($data['footer_text']) ?>"></div>
-      <div><label for="footer_color">წარწერის ფერი</label><input id="footer_color" name="footer_color" type="color" value="<?= e($data['footer_color']) ?>"></div>
-      <div>
-        <label for="overlay_file">ზედა ფენა (overlay): PNG გამჭვირვალე ადგილებით, 1051×1500 px</label>
-        <?php if (!empty($data['overlay_file'])): ?><img class="preview" src="<?= e(file_url($data['overlay_file'])) ?>" alt=""><label class="check"><input type="checkbox" name="remove_overlay_file"> წაშლა</label><?php endif; ?>
-        <input id="overlay_file" name="overlay_file" type="file" accept="image/png,image/webp">
-        <small>იდება მთელ სურათზე, ფოტოების ზემოთ (ჩარჩოები, სტიკერები, დეკორაცია). ფოტოების ადგილას დატოვე გამჭვირვალე.</small>
-      </div>
-      <div>
-        <label for="start_bg_file">საწყისი ეკრანის ფონი (სურვილისამებრ, ჰორიზონტალური)</label>
-        <?php if ($data['start_bg_file']): ?><img class="preview" src="<?= e(file_url($data['start_bg_file'])) ?>" alt=""><label class="check"><input type="checkbox" name="remove_start_bg_file"> წაშლა</label><?php endif; ?>
-        <input id="start_bg_file" name="start_bg_file" type="file" accept="image/jpeg,image/png,image/webp">
-        <small>ცარიელზე საწყის ეკრანზე ჩანს კამერის ცოცხალი გამოსახულება.</small>
+      <div class="grid2 col-right">
+        <div>
+          <label for="overlay_file">ზედა ფენა (overlay): PNG გამჭვირვალე ადგილებით, 1051×1500 px</label>
+          <?php if (!empty($data['overlay_file'])): ?><img class="preview" src="<?= e(file_url($data['overlay_file'])) ?>" alt=""><label class="check"><input type="checkbox" name="remove_overlay_file"> წაშლა</label><?php endif; ?>
+          <input id="overlay_file" name="overlay_file" type="file" accept="image/png,image/webp">
+          <small>იდება მთელ სურათზე, ფოტოების ზემოთ (ჩარჩოები, სტიკერები, დეკორაცია). ფოტოების ადგილას დატოვე გამჭვირვალე.</small>
+        </div>
+        <div>
+          <label for="start_bg_file">საწყისი ეკრანის ფონი (სურვილისამებრ, ჰორიზონტალური)</label>
+          <?php if ($data['start_bg_file']): ?><img class="preview" src="<?= e(file_url($data['start_bg_file'])) ?>" alt=""><label class="check"><input type="checkbox" name="remove_start_bg_file"> წაშლა</label><?php endif; ?>
+          <input id="start_bg_file" name="start_bg_file" type="file" accept="image/jpeg,image/png,image/webp">
+          <small>ცარიელზე საწყის ეკრანზე ჩანს კამერის ცოცხალი გამოსახულება.</small>
+        </div>
       </div>
     </div>
   </section>
