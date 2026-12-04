@@ -172,6 +172,24 @@
     if (assets.overlay) drawCover(x, assets.overlay, W, H); // overlay PNG over the whole print
     return c;
   }
+  /* 1-photo layout. The print sheet is portrait (W x H) with the photo rotated 90° clockwise inside the
+     overlay window; the picture shown on screen, saved and uploaded is the same sheet turned landscape
+     (rotated 90° counter-clockwise), so the photo and the design read upright. Slot is in portrait px. */
+  function composeSingle(shot) {
+    const s = C.single.slot, c = document.createElement('canvas'); c.width = H; c.height = W;
+    const x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, H, W);
+    const portrait = img => { x.save(); x.translate(0, W); x.rotate(-Math.PI / 2); drawCover(x, img, W, H); x.restore(); };
+    if (assets.singleBg) portrait(assets.singleBg);
+    // slot (x, y, w, h) on the portrait sheet -> landscape rect (y, W - x - w, h, w)
+    const rx = s.y, ry = W - s.x - s.w, rw = s.h, rh = s.w;
+    x.save(); x.beginPath(); x.rect(rx, ry, rw, rh); x.clip();
+    const k = Math.max(rw / shot.width, rh / shot.height), dw = shot.width * k, dh = shot.height * k;
+    x.drawImage(shot, rx + (rw - dw) / 2, ry + (rh - dh) / 2, dw, dh);
+    x.restore();
+    if (assets.singleOverlay) portrait(assets.singleOverlay);
+    return c;
+  }
   async function countdown(n) {
     const cnt = $('count');
     for (let i = n; i > 0; i--) { cnt.textContent = i; await sleep(1000); }
@@ -186,16 +204,17 @@
     if (busy || !v.videoWidth) return;
     busy = true; goFullscreen(); show(null); previewBrightness(B_PHOTO);
     try {
-      const shots = [];
-      for (let k = 0; k < 2; k++) {
-        hint('ფოტო ' + (k + 1) + ' / 2');
+      const shots = [], single = C.photoCount === 1, N = single ? 1 : 2;
+      for (let k = 0; k < N; k++) {
+        hint(N > 1 ? 'ფოტო ' + (k + 1) + ' / ' + N : '');
         await countdown(C.countdown);
-        shots.push(grab(SW, SH));
+        // 1-photo layout: landscape shot sized to the (rotated) photo area
+        shots.push(single ? grab(C.single.slot.h, C.single.slot.w) : grab(SW, SH));
         await flashFx();
-        if (k === 0 && C.between > 0) { hint('მოემზადე!'); await sleep(C.between * 1000); }
+        if (k < N - 1 && C.between > 0) { hint('მოემზადე!'); await sleep(C.between * 1000); }
       }
       hint(''); $('busyText').textContent = 'მზადდება...'; show('busy');
-      const canvas = compose(shots);
+      const canvas = single ? composeSingle(shots[0]) : compose(shots);
       const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.92));
       await finish({ kind: 'photo', blob, ext: 'jpg' });
     } catch (e) { console.error(e); reset(); }
@@ -338,11 +357,21 @@
     show('start');
   }
   /* ---------- printing ---------- */
+  // The paper is portrait: a landscape picture (1-photo layout) is turned 90° clockwise for printing.
+  async function printVersion() {
+    if (current.print) return current.print;
+    const img = new Image(); img.src = current.url; await img.decode();
+    if (img.naturalWidth <= img.naturalHeight) return (current.print = { blob: current.blob, url: current.url });
+    const c = document.createElement('canvas'); c.width = img.naturalHeight; c.height = img.naturalWidth;
+    const x = c.getContext('2d'); x.translate(c.width, 0); x.rotate(Math.PI / 2); x.drawImage(img, 0, 0);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
+    return (current.print = { blob, url: c.toDataURL('image/jpeg', 0.92) });
+  }
   async function browserPrint() {
     const area = $('printArea'); area.innerHTML = '';
-    const loads = [];
+    const loads = [], pv = await printVersion();
     for (let i = 0; i < C.printCopies; i++) {
-      const img = new Image(); img.src = current.url; area.appendChild(img);
+      const img = new Image(); img.src = pv.url; area.appendChild(img);
       loads.push(img.decode().catch(() => {}));
     }
     await Promise.all(loads);
@@ -359,7 +388,8 @@
   // Silent USB printing through the local print helper (tools/print-agent) on the booth device.
   async function agentPrint() {
     try {
-      const r = await fetch(C.agentUrl + '/print?copies=' + C.printCopies + '&quality=' + encodeURIComponent(C.printQuality || 'high'), { method: 'POST', headers: { 'Content-Type': 'image/jpeg', 'X-PB-Token': C.agentToken }, body: current.blob });
+      const pv = await printVersion();
+      const r = await fetch(C.agentUrl + '/print?copies=' + C.printCopies + '&quality=' + encodeURIComponent(C.printQuality || 'high'), { method: 'POST', headers: { 'Content-Type': 'image/jpeg', 'X-PB-Token': C.agentToken }, body: pv.blob });
       if (!r.ok) { console.warn('Print helper error', r.status, await r.text().catch(() => '')); return false; }
       await Q.add({ op: 'printed', code: current.code, n: C.printCopies });
       return true;
@@ -496,7 +526,7 @@
   document.addEventListener('contextmenu', e => e.preventDefault());
   (async () => {
     buildFilters(); setFilter(filter);
-    [assets.bg, assets.logo, assets.overlay] = await Promise.all([loadImg(C.background), loadImg(C.logo), loadImg(C.overlay)]);
+    [assets.bg, assets.logo, assets.overlay, assets.singleBg, assets.singleOverlay] = await Promise.all([loadImg(C.background), loadImg(C.logo), loadImg(C.overlay), loadImg(C.single.background), loadImg(C.single.overlay)]);
     await Q.open();
     updateStatus();
     startCam(store.get('pb_cam'));

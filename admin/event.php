@@ -8,7 +8,7 @@ if ($id && !$ev) {
     exit('Event not found');
 }
 $filters = pb_filters();
-$defaults = ['name' => '', 'slug' => '', 'start_text' => 'დააჭირე ღილაკს და გაიღიმე!', 'footer_text' => 'Graduation 2026', 'footer_color' => '#ffffff', 'countdown_seconds' => 3, 'between_seconds' => 2, 'after_print_seconds' => 5, 'idle_seconds' => 30, 'print_copies' => 1, 'print_mode' => 'browser', 'epson_email' => '', 'agent_url' => 'http://localhost:9180', 'agent_token' => '', 'print_quality' => 'high', 'filters' => implode(',', array_keys($filters)), 'default_filter' => 'none', 'brightness' => 20, 'gif_brightness' => 20, 'boomerang_enabled' => 1, 'boomerang_frames' => 16, 'mirror_output' => 0, 'photo_frame' => 1, 'photo_scale' => 100, 'save_to_device' => 1, 'is_active' => 1, 'background_file' => null, 'logo_file' => null, 'start_bg_file' => null, 'overlay_file' => null, 'gallery_password_hash' => null, 'booth_pin_hash' => null, 'settings_pin_enabled' => 0, 'settings_pin_hash' => null];
+$defaults = ['name' => '', 'slug' => '', 'start_text' => 'დააჭირე ღილაკს და გაიღიმე!', 'footer_text' => 'Graduation 2026', 'footer_color' => '#ffffff', 'countdown_seconds' => 3, 'between_seconds' => 2, 'after_print_seconds' => 5, 'idle_seconds' => 30, 'print_copies' => 1, 'print_mode' => 'browser', 'epson_email' => '', 'agent_url' => 'http://localhost:9180', 'agent_token' => '', 'print_quality' => 'high', 'filters' => implode(',', array_keys($filters)), 'default_filter' => 'none', 'brightness' => 20, 'gif_brightness' => 20, 'boomerang_enabled' => 1, 'boomerang_frames' => 16, 'mirror_output' => 0, 'photo_frame' => 1, 'photo_scale' => 100, 'save_to_device' => 1, 'is_active' => 1, 'background_file' => null, 'logo_file' => null, 'start_bg_file' => null, 'overlay_file' => null, 'photo_count' => 2, 'single_background_file' => null, 'single_overlay_file' => null, 'single_slot_x' => 350, 'single_slot_y' => 330, 'single_slot_w' => 460, 'single_slot_h' => 850, 'gallery_password_hash' => null, 'booth_pin_hash' => null, 'settings_pin_enabled' => 0, 'settings_pin_hash' => null];
 $data = $ev ?: $defaults;
 $error = '';
 $clamp = fn($v, int $min, int $max): int => max($min, min($max, (int)$v));
@@ -45,6 +45,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'mirror_output' => isset($_POST['mirror_output']) ? 1 : 0,
         'photo_frame' => isset($_POST['photo_frame']) ? 1 : 0,
         'photo_scale' => $clamp($_POST['photo_scale'] ?? 100, 30, 100),
+        'photo_count' => (int)($_POST['photo_count'] ?? 2) === 1 ? 1 : 2,
+        'single_slot_x' => $clamp($_POST['single_slot_x'] ?? 350, 0, 1000),
+        'single_slot_y' => $clamp($_POST['single_slot_y'] ?? 330, 0, 1450),
+        'single_slot_w' => $clamp($_POST['single_slot_w'] ?? 460, 50, 1051),
+        'single_slot_h' => $clamp($_POST['single_slot_h'] ?? 850, 50, 1500),
         'save_to_device' => isset($_POST['save_to_device']) ? 1 : 0,
         'is_active' => isset($_POST['is_active']) ? 1 : 0,
         'settings_pin_enabled' => isset($_POST['settings_pin_enabled']) ? 1 : 0,
@@ -113,7 +118,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pdo->prepare('UPDATE pb_events SET settings_pin_salt = ?, settings_pin_hash = ? WHERE id = ?')->execute([$salt, hash('sha256', $salt . $settingsPin), $eventId]);
             }
             $old = $ev ?: [];
-            foreach (['background_file' => 'background', 'logo_file' => 'logo', 'start_bg_file' => 'start', 'overlay_file' => 'overlay'] as $col => $name) {
+            foreach (['background_file' => 'background', 'logo_file' => 'logo', 'start_bg_file' => 'start', 'overlay_file' => 'overlay', 'single_background_file' => 'single-bg', 'single_overlay_file' => 'single-overlay'] as $col => $name) {
                 $new = save_event_asset($col, $eventId, $name);
                 $remove = isset($_POST['remove_' . $col]);
                 if ($new !== null || $remove) {
@@ -162,7 +167,15 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
     <label class="check"><input type="checkbox" name="is_active"<?= $chk($data['is_active']) ?>> აქტიური (გათიშულ ღონისძიებაზე ბუთი არ იხსნება)</label>
   </section>
   <section class="card">
-    <h2>ბეჭდვის დიზაინი (9×13, 89×127 მმ)</h2>
+    <h2>ფოტოების რაოდენობა</h2>
+    <label for="photo_count">რამდენი ფოტო იღება და იბეჭდება ერთ ფურცელზე</label>
+    <select id="photo_count" name="photo_count">
+      <option value="2"<?= (int)$data['photo_count'] !== 1 ? ' selected' : '' ?>>2 ფოტო (ქვემოთ: ბეჭდვის დიზაინი: 2 ფოტო)</option>
+      <option value="1"<?= (int)$data['photo_count'] === 1 ? ' selected' : '' ?>>1 ფოტო, 90°-ით მობრუნებული (ქვემოთ: ბეჭდვის დიზაინი: 1 ფოტო)</option>
+    </select>
+  </section>
+  <section class="card">
+    <h2>ბეჭდვის დიზაინი: 2 ფოტო (9×13, 89×127 მმ)</h2>
     <div class="grid2">
       <div>
         <label for="background_file">ფონი (Graduation ვიზუალი), იდეალური ზომა 1051×1500 px</label>
@@ -193,6 +206,54 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
         <small>ცარიელზე საწყის ეკრანზე ჩანს კამერის ცოცხალი გამოსახულება.</small>
       </div>
     </div>
+  </section>
+  <section class="card">
+    <h2>ბეჭდვის დიზაინი: 1 ფოტო (9×13, 89×127 მმ)</h2>
+    <p class="muted">ფურცელი ვერტიკალურია (1051×1500 px). ფოტო იდება 90°-ით საათის ისრის მიმართულებით მობრუნებული, overlay-ს გამჭვირვალე „ფანჯრის" ქვეშ. ეკრანზე, გადმოწერისას და QR-ით ფოტო ჩანს ჰორიზონტალურად.</p>
+    <div class="grid2">
+      <div>
+        <label for="single_background_file">ფონი (სურვილისამებრ, ვერტიკალური 1051×1500)</label>
+        <?php if (!empty($data['single_background_file'])): ?><img class="preview" src="<?= e(file_url($data['single_background_file'])) ?>" alt=""><label class="check"><input type="checkbox" name="remove_single_background_file"> წაშლა</label><?php endif; ?>
+        <input id="single_background_file" name="single_background_file" type="file" accept="image/jpeg,image/png,image/webp">
+        <label for="single_overlay_file">ზედა ფენა (overlay): ვერტიკალური PNG 1051×1500, ფანჯარა გამჭვირვალე</label>
+        <?php if (!empty($data['single_overlay_file'])): ?><img class="preview" src="<?= e(file_url($data['single_overlay_file'])) ?>" alt=""><label class="check"><input type="checkbox" name="remove_single_overlay_file"> წაშლა</label><?php endif; ?>
+        <input id="single_overlay_file" name="single_overlay_file" type="file" accept="image/png,image/webp">
+        <label>ფოტოს ადგილი ვერტიკალურ ფურცელზე (px)</label>
+        <div class="grid4 slot-fields">
+          <div><label for="single_slot_x">X (მარცხნიდან)</label><input id="single_slot_x" name="single_slot_x" type="number" min="0" max="1000" value="<?= (int)$data['single_slot_x'] ?>"></div>
+          <div><label for="single_slot_y">Y (ზემოდან)</label><input id="single_slot_y" name="single_slot_y" type="number" min="0" max="1450" value="<?= (int)$data['single_slot_y'] ?>"></div>
+          <div><label for="single_slot_w">სიგანე</label><input id="single_slot_w" name="single_slot_w" type="number" min="50" max="1051" value="<?= (int)$data['single_slot_w'] ?>"></div>
+          <div><label for="single_slot_h">სიმაღლე</label><input id="single_slot_h" name="single_slot_h" type="number" min="50" max="1500" value="<?= (int)$data['single_slot_h'] ?>"></div>
+        </div>
+        <small>წითელი ჩარჩო გადახედვაში = ფოტოს ადგილი. ფოტო ავსებს მას (ზედმეტი იჭრება). ცოტა დიდი აიღე ფანჯარაზე, overlay კიდეებს დაფარავს.</small>
+      </div>
+      <div>
+        <label>გადახედვა (ბეჭდვა, ვერტიკალური)</label>
+        <canvas id="singlePreview" width="336" height="480" class="single-preview" data-bg="<?= e(file_url($data['single_background_file'] ?? null) ?? '') ?>" data-overlay="<?= e(file_url($data['single_overlay_file'] ?? null) ?? '') ?>"></canvas>
+      </div>
+    </div>
+    <script>
+    (function () {
+      var cv = document.getElementById('singlePreview'), x = cv.getContext('2d'), k = cv.width / 1051, imgs = { bg: null, overlay: null };
+      function load(key, src) { if (!src) { imgs[key] = null; draw(); return; } var i = new Image(); i.onload = function () { imgs[key] = i; draw(); }; i.src = src; }
+      function cover(img) { var s = Math.max(1051 / img.width, 1500 / img.height), w = img.width * s, h = img.height * s; x.drawImage(img, (1051 - w) / 2 * k, (1500 - h) / 2 * k, w * k, h * k); }
+      function val(id) { return +document.getElementById(id).value || 0; }
+      function draw() {
+        x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height);
+        if (imgs.bg) cover(imgs.bg);
+        var sx = val('single_slot_x') * k, sy = val('single_slot_y') * k, sw = val('single_slot_w') * k, sh = val('single_slot_h') * k;
+        x.fillStyle = '#8f98ad'; x.fillRect(sx, sy, sw, sh);
+        x.save(); x.translate(sx + sw / 2, sy + sh / 2); x.rotate(Math.PI / 2); x.fillStyle = '#fff'; x.font = '600 16px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('ფოტო ↑', 0, 0); x.restore();
+        if (imgs.overlay) cover(imgs.overlay);
+        x.setLineDash([6, 4]); x.strokeStyle = '#e0475b'; x.lineWidth = 2; x.strokeRect(sx, sy, sw, sh); x.setLineDash([]);
+      }
+      ['single_slot_x', 'single_slot_y', 'single_slot_w', 'single_slot_h'].forEach(function (id) { document.getElementById(id).addEventListener('input', draw); });
+      [['single_background_file', 'bg'], ['single_overlay_file', 'overlay']].forEach(function (p) {
+        document.getElementById(p[0]).addEventListener('change', function (e) { var f = e.target.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { load(p[1], r.result); }; r.readAsDataURL(f); });
+      });
+      load('bg', cv.dataset.bg); load('overlay', cv.dataset.overlay); draw();
+    })();
+    </script>
   </section>
   <section class="card">
     <h2>დრო და ათვლა (წამებში)</h2>
