@@ -522,6 +522,7 @@
   document.addEventListener('fullscreenchange', fsState);
   fsState();
   $('flushNow').addEventListener('click', flush);
+  $('reloadPage').addEventListener('click', () => location.reload());
   $('cam').addEventListener('change', e => { store.set('pb_cam', e.target.value); startCam(e.target.value); });
   document.addEventListener('contextmenu', e => e.preventDefault());
   (async () => {

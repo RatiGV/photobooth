@@ -166,7 +166,7 @@ header('Cache-Control: no-cache');
   <textarea id="agentCmd" class="cmd" readonly rows="6"><?= e($agentCmd) ?></textarea>
   <div class="row"><button id="agentCmdCopy" class="ghost" type="button">კოპირება</button></div>
   <?php endif; ?>
-  <div class="row"><button id="fs" class="ghost">⛶ სრული ეკრანი</button><button id="fsExit" class="ghost">✕ სრული ეკრანიდან გასვლა</button><button id="flushNow" class="ghost">რიგის ატვირთვა</button><button id="closeSet">დახურვა</button></div>
+  <div class="row"><button id="fs" class="ghost">⛶ სრული ეკრანი</button><button id="fsExit" class="ghost">✕ სრული ეკრანიდან გასვლა</button><button id="reloadPage" class="ghost" type="button">⟳ გვერდის განახლება</button><button id="flushNow" class="ghost">რიგის ატვირთვა</button><button id="closeSet">დახურვა</button></div>
 </div>
 <div id="pinPanel" hidden>
   <form id="pinForm" class="pin-box">
