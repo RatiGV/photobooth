@@ -22,7 +22,7 @@ import tempfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
-VERSION = "1.3"
+VERSION = "1.4"
 QUALITIES = ("high", "normal", "draft")
 MAX_BYTES = 25 * 1024 * 1024
 CFG = {}
@@ -152,7 +152,11 @@ PRINTER=__PRINTER__
 BOOTH_URL=__BOOTH_URL__
 RUN=(__RUN__)
 status() { curl -s --max-time 2 "http://localhost:$PORT/status"; }
-echo "Photo Booth: ირთვება..."
+# Started from the Launcher there is no window: log to a file and report through a ChromeOS notification.
+TTY=1; [ -t 1 ] || { TTY=0; exec >"$DIR/start.log" 2>&1; }
+note() { echo "$1"; [ "$TTY" = 1 ] || notify-send -a "Photo Booth" "Photo Booth" "$1" >/dev/null 2>&1; }
+open_booth() { [ -n "$BOOTH_URL" ] || return 0; (garcon-url-handler "$BOOTH_URL" || xdg-open "$BOOTH_URL") >/dev/null 2>&1 & }
+echo "Photo Booth: ირთვება... $(date)"
 sudo systemctl start cups >/dev/null 2>&1
 sudo cupsenable "$PRINTER" >/dev/null 2>&1
 sudo cupsaccept "$PRINTER" >/dev/null 2>&1
@@ -168,23 +172,22 @@ if [ -z "$OK" ]; then
 fi
 echo
 if [ -z "$OK" ]; then
-  echo "❌ ბეჭდვის დამხმარე ვერ ჩაირთო."
+  note "❌ ბეჭდვის დამხმარე ვერ ჩაირთო. ბეჭდვა დიალოგით მოხდება."
   tail -n 15 "$DIR/agent.log" 2>/dev/null
-  echo; read -r -p "დააჭირე Enter-ს დასახურად..." _
+  open_booth
+  [ "$TTY" = 1 ] && { echo; read -r -p "დააჭირე Enter-ს დასახურად..." _; }
   exit 1
 fi
 if echo "$OK" | grep -q '"ready": true'; then
-  echo "✅ პრინტერი მზადაა ($PRINTER)"
+  note "✅ პრინტერი მზადაა ($PRINTER)"
 else
-  echo "⚠️ დამხმარე მუშაობს, მაგრამ პრინტერი არ არის მზად:"
+  note "⚠️ პრინტერი არ არის მზად: შეამოწმე, რომ Epson ჩართულია და Settings → Linux → USB devices-ში ჩართულია."
   echo "$OK"
-  echo "შეამოწმე: პრინტერი ჩართულია, USB შეერთებულია და Settings → Linux → USB devices-ში Epson ჩართულია."
 fi
-if [ -n "$BOOTH_URL" ]; then
-  echo "ბუთი იხსნება Chrome-ში..."
-  (xdg-open "$BOOTH_URL" || garcon-url-handler "$BOOTH_URL") >/dev/null 2>&1 &
-fi
-echo; echo "ეს ფანჯარა 8 წამში დაიხურება."; sleep 8
+echo "ბუთი იხსნება Chrome-ში..."
+open_booth
+[ "$TTY" = 1 ] && { echo; echo "ეს ფანჯარა 5 წამში დაიხურება."; sleep 5; }
+sleep 2
 """
 
 DESKTOP = """[Desktop Entry]
@@ -193,7 +196,7 @@ Name=Photo Booth
 Comment=Start the photo booth printer helper and open the booth
 Exec=bash {start}
 Icon=printer
-Terminal=true
+Terminal=false
 Categories=Utility;
 """
 
@@ -227,11 +230,14 @@ def install(args):
     os.makedirs(app_dir, exist_ok=True)
     with open(os.path.join(app_dir, "photobooth.desktop"), "w") as fh:
         fh.write(DESKTOP.format(start=start))
-    for cmd in (["systemctl", "--user", "daemon-reload"], ["systemctl", "--user", "enable", "pb-print-agent.service"]):
-        subprocess.run(cmd, capture_output=True)
+    for cmd in (["systemctl", "--user", "daemon-reload"], ["systemctl", "--user", "enable", "pb-print-agent.service"], ["sudo", "-n", "apt-get", "install", "-y", "-qq", "libnotify-bin"]):
+        try:
+            subprocess.run(cmd, capture_output=True, timeout=180)
+        except Exception:
+            pass
     print("Installed. Starting...")
     subprocess.run(["bash", start])
-    print("After every restart open: Launcher -> Linux apps -> Photo Booth")
+    print("After every restart tap the Photo Booth app (penguin icon) in the Launcher; pin it to the shelf.")
 
 
 def main():

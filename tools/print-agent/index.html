@@ -100,8 +100,10 @@ sudo lpinfo -m | grep -i L386</code></pre>
   </section>
   <section class="card">
     <h2>ყოველ ჩართვაზე</h2>
-    <p>Pixel Slate-ის გადატვირთვის შემდეგ გახსენი <b>Launcher → Linux apps → Photo Booth</b> (შეგიძლია მიამაგრო ქვედა პანელზე: მარჯვენა ღილაკი → Pin to shelf). ის თავად ჩართავს Linux-ს, ბეჭდვის სისტემას და დამხმარეს, შეამოწმებს პრინტერს (✅) და გახსნის ბუთს.</p>
-    <p class="muted">თუ ❌ ან ⚠️ გამოჩნდა: შეამოწმე, რომ Epson ჩართულია და Settings → Linux → USB devices-ში ჩართულია. ჟურნალი: <code>~/.local/share/pb-print-agent/agent.log</code></p>
+    <p>Pixel Slate-ის გადატვირთვის შემდეგ Launcher-ში დააჭირე <b>Photo Booth</b>-ს (პინგვინის ხატულა) (შეგიძლია მიამაგრო ქვედა პანელზე: მარჯვენა ღილაკი → Pin to shelf). ის ფანჯრის გარეშე ჩართავს Linux-ს, ბეჭდვის სისტემას და დამხმარეს, შეამოწმებს პრინტერს (✅ შეტყობინებაში) და დაახლოებით 10-20 წამში გახსნის ბუთს.</p>
+    <p>იგივე ხელით, Terminal-იდან:</p>
+    <pre><code>bash ~/.local/share/pb-print-agent/start.sh</code></pre>
+    <p class="muted">თუ ❌ ან ⚠️ გამოჩნდა: შეამოწმე, რომ Epson ჩართულია და Settings → Linux → USB devices-ში ჩართულია. ჟურნალი: <code>~/.local/share/pb-print-agent/start.log</code> და <code>agent.log</code></p>
   </section>
 </main>
 <script>
