@@ -46,6 +46,7 @@ CREATE TABLE pb_events (
   boomerang_enabled TINYINT(1) NOT NULL DEFAULT 1,
   boomerang_frames TINYINT UNSIGNED NOT NULL DEFAULT 16,
   mirror_output TINYINT(1) NOT NULL DEFAULT 0,
+  mirror_preview TINYINT(1) NOT NULL DEFAULT 1,
   photo_frame TINYINT(1) NOT NULL DEFAULT 1,
   photo_scale TINYINT UNSIGNED NOT NULL DEFAULT 100,
   save_to_device TINYINT(1) NOT NULL DEFAULT 1,

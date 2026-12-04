@@ -8,7 +8,7 @@ if ($id && !$ev) {
     exit('Event not found');
 }
 $filters = pb_filters();
-$defaults = ['name' => '', 'slug' => '', 'start_text' => 'დააჭირე ღილაკს და გაიღიმე!', 'footer_text' => 'Graduation 2026', 'footer_color' => '#ffffff', 'countdown_seconds' => 3, 'between_seconds' => 2, 'after_print_seconds' => 5, 'idle_seconds' => 30, 'print_copies' => 1, 'print_mode' => 'browser', 'epson_email' => '', 'agent_url' => 'http://localhost:9180', 'agent_token' => '', 'print_quality' => 'high', 'filters' => implode(',', array_keys($filters)), 'default_filter' => 'none', 'brightness' => 20, 'gif_brightness' => 20, 'boomerang_enabled' => 1, 'boomerang_frames' => 16, 'mirror_output' => 0, 'photo_frame' => 1, 'photo_scale' => 100, 'save_to_device' => 1, 'is_active' => 1, 'background_file' => null, 'logo_file' => null, 'start_bg_file' => null, 'overlay_file' => null, 'photo_count' => 2, 'single_background_file' => null, 'single_overlay_file' => null, 'single_slot_x' => 350, 'single_slot_y' => 330, 'single_slot_w' => 460, 'single_slot_h' => 850, 'gallery_password_hash' => null, 'booth_pin_hash' => null, 'settings_pin_enabled' => 0, 'settings_pin_hash' => null];
+$defaults = ['name' => '', 'slug' => '', 'start_text' => 'დააჭირე ღილაკს და გაიღიმე!', 'footer_text' => 'Graduation 2026', 'footer_color' => '#ffffff', 'countdown_seconds' => 3, 'between_seconds' => 2, 'after_print_seconds' => 5, 'idle_seconds' => 30, 'print_copies' => 1, 'print_mode' => 'browser', 'epson_email' => '', 'agent_url' => 'http://localhost:9180', 'agent_token' => '', 'print_quality' => 'high', 'filters' => implode(',', array_keys($filters)), 'default_filter' => 'none', 'brightness' => 20, 'gif_brightness' => 20, 'boomerang_enabled' => 1, 'boomerang_frames' => 16, 'mirror_output' => 0, 'mirror_preview' => 1, 'photo_frame' => 1, 'photo_scale' => 100, 'save_to_device' => 1, 'is_active' => 1, 'background_file' => null, 'logo_file' => null, 'start_bg_file' => null, 'overlay_file' => null, 'photo_count' => 2, 'single_background_file' => null, 'single_overlay_file' => null, 'single_slot_x' => 350, 'single_slot_y' => 330, 'single_slot_w' => 460, 'single_slot_h' => 850, 'gallery_password_hash' => null, 'booth_pin_hash' => null, 'settings_pin_enabled' => 0, 'settings_pin_hash' => null];
 $data = $ev ?: $defaults;
 $error = '';
 $clamp = fn($v, int $min, int $max): int => max($min, min($max, (int)$v));
@@ -43,6 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'boomerang_enabled' => isset($_POST['boomerang_enabled']) ? 1 : 0,
         'boomerang_frames' => $clamp($_POST['boomerang_frames'] ?? 16, 8, 30),
         'mirror_output' => isset($_POST['mirror_output']) ? 1 : 0,
+        'mirror_preview' => isset($_POST['mirror_preview']) ? 1 : 0,
         'photo_frame' => isset($_POST['photo_frame']) ? 1 : 0,
         'photo_scale' => $clamp($_POST['photo_scale'] ?? 100, 30, 100),
         'photo_count' => (int)($_POST['photo_count'] ?? 2) === 1 ? 1 : 2,
@@ -321,7 +322,8 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
     <?php endif; ?>
     <small>USB რეჟიმისთვის ბუთის მოწყობილობაზე უნდა იყოს დაყენებული ბეჭდვის დამხმარე: ინსტრუქცია <a href="<?= e(base_url('tools/print-agent/index.html')) ?>" target="_blank">tools/print-agent</a>. იგივე ტოკენი ჩაწერე დამხმარის დაყენებისას.</small>
     <label class="check"><input type="checkbox" name="save_to_device"<?= $chk($data['save_to_device']) ?>> ფოტოს შენახვა ბუთის მოწყობილობაზეც (Downloads)</label>
-    <label class="check"><input type="checkbox" name="mirror_output"<?= $chk($data['mirror_output']) ?>> საბოლოო ფოტო სარკისებური (ეკრანზე გამოსახულება ყოველთვის სარკისებურია)</label>
+    <label class="check"><input type="checkbox" name="mirror_preview"<?= $chk($data['mirror_preview'] ?? 1) ?>> ეკრანზე სარკისებური (სტუმარი თავს ხედავს როგორც სარკეში)</label>
+    <label class="check"><input type="checkbox" name="mirror_output"<?= $chk($data['mirror_output']) ?>> საბოლოო ფოტო სარკისებური (ფოტო, ბეჭდვა და GIF; გამორთულზე წარწერები სწორად იკითხება)</label>
   </section>
   <section class="card">
     <h2>ბუთის პარამეტრების PIN (⚙ ღილაკი ბუთზე)</h2>

@@ -541,6 +541,8 @@
     updateStatus();
     startCam(store.get('pb_cam'));
     cyPrepare();
+    // live camera mirrored on screen (admin setting)
+    if (C.mirrorPreview === false) { v.style.transform = 'none'; $('cy').style.transform = 'none'; }
     flush();
     setInterval(flush, 60000);
     if ('serviceWorker' in navigator) navigator.serviceWorker.register(C.sw).catch(() => {});

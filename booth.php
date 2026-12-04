@@ -84,6 +84,7 @@ $conf = [
     'boomerang' => (bool)$ev['boomerang_enabled'],
     'boomFrames' => max(8, min(30, (int)$ev['boomerang_frames'])),
     'mirrorOutput' => (bool)$ev['mirror_output'],
+    'mirrorPreview' => (bool)($ev['mirror_preview'] ?? 1),
     'saveToDevice' => (bool)$ev['save_to_device'],
     'photoFrame' => (bool)($ev['photo_frame'] ?? 1),
     'photoScale' => max(30, min(100, (int)($ev['photo_scale'] ?? 100))),
