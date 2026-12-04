@@ -92,7 +92,23 @@ sudo lpinfo -m | grep -i L386</code></pre>
     <p class="muted">ასევე: ადმინში → ღონისძიება → „ბეჭდვის ხარისხი" → <b>ნორმალური</b> (უფრო სწრაფი) ან <b>სწრაფი</b> (ყველაზე სწრაფი, დაბალი ხარისხი).</p>
   </section>
   <section class="card">
-    <h2>8. ბუთზე</h2>
+    <h2>8. ქაღალდის ტიპი და სიჩქარის ტესტი</h2>
+    <p>თითოეული ბრძანება ხელახლა ბეჭდავს ბოლო ფოტოს ბუთიდან. დაითვალე დრო ქაღალდის მოძრაობიდან გამოსვლამდე და შეადარე.</p>
+    <p><b>პრიალა (glossy) ფოტოქაღალდი</b>, მაღალი / ნორმალური / სწრაფი:</p>
+    <pre><code>lp -d EpsonL386 -o MediaType=PMPHOTO_HIGH "$(ls -t ~/PhotoBooth/*/*.jpg | head -1)"</code></pre>
+    <pre><code>lp -d EpsonL386 -o MediaType=PMPHOTO_NORMAL "$(ls -t ~/PhotoBooth/*/*.jpg | head -1)"</code></pre>
+    <pre><code>lp -d EpsonL386 -o MediaType=PMPHOTO_DRAFT "$(ls -t ~/PhotoBooth/*/*.jpg | head -1)"</code></pre>
+    <p><b>მქრქალი (matte) ფოტოქაღალდი</b>, მაღალი / ნორმალური (სწრაფი matte-ს არ აქვს):</p>
+    <pre><code>lp -d EpsonL386 -o MediaType=PMMATT_HIGH "$(ls -t ~/PhotoBooth/*/*.jpg | head -1)"</code></pre>
+    <pre><code>lp -d EpsonL386 -o MediaType=PMMATT_NORMAL "$(ls -t ~/PhotoBooth/*/*.jpg | head -1)"</code></pre>
+    <p class="muted">matte რეჟიმი გამოიყენე მხოლოდ მქრქალ ქაღალდზე: პრიალაზე ფერები მკრთალია და მელანი შეიძლება გაიცხოს.</p>
+    <p><b>ბუთის გადაყვანა matte-ზე</b> (დამხმარის ხელახლა დაყენება; ადმინში ბეჭდვის ხარისხად აირჩიე მხოლოდ „მაღალი" ან „ნორმალური"):</p>
+    <pre><code>curl -fsSL https://smartacademy.ge/photobooth/tools/print-agent/pb_print_agent.py -o pb_print_agent.py && python3 pb_print_agent.py --install --printer EpsonL386 --token 2f0cd5dc34b065dd284a4dc91dc4dc32 --origin https://smartacademy.ge --booth-url https://smartacademy.ge/photobooth/booth/graduation-2026-n2 --media-prefix PMMATT_</code></pre>
+    <p><b>დაბრუნება glossy-ზე</b> (ნაგულისხმევი):</p>
+    <pre><code>curl -fsSL https://smartacademy.ge/photobooth/tools/print-agent/pb_print_agent.py -o pb_print_agent.py && python3 pb_print_agent.py --install --printer EpsonL386 --token 2f0cd5dc34b065dd284a4dc91dc4dc32 --origin https://smartacademy.ge --booth-url https://smartacademy.ge/photobooth/booth/graduation-2026-n2 --media-prefix PMPHOTO_</code></pre>
+  </section>
+  <section class="card">
+    <h2>9. ბუთზე</h2>
     <ol>
       <li>განაახლე ბუთის გვერდი, გახსენი ⚙ → <b>პრინტერის შემოწმება</b> → უნდა იყოს 🟢.</li>
       <li>პირველი ბეჭდვისას Chrome შეიძლება იკითხოს ნებართვა მოწყობილობაზე/ლოკალურ ქსელზე წვდომისთვის: დააჭირე <b>Allow</b>.</li>
