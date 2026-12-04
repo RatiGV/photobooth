@@ -8,7 +8,7 @@ if ($id && !$ev) {
     exit('Event not found');
 }
 $filters = pb_filters();
-$defaults = ['name' => '', 'slug' => '', 'start_text' => 'დააჭირე ღილაკს და გაიღიმე!', 'footer_text' => 'Graduation 2026', 'footer_color' => '#ffffff', 'countdown_seconds' => 3, 'between_seconds' => 2, 'after_print_seconds' => 5, 'idle_seconds' => 30, 'print_copies' => 1, 'print_mode' => 'browser', 'epson_email' => '', 'agent_url' => 'http://localhost:9180', 'agent_token' => '', 'print_quality' => 'high', 'filters' => implode(',', array_keys($filters)), 'default_filter' => 'none', 'brightness' => 20, 'gif_brightness' => 20, 'boomerang_enabled' => 1, 'boomerang_frames' => 16, 'mirror_output' => 0, 'photo_frame' => 1, 'photo_scale' => 100, 'save_to_device' => 1, 'is_active' => 1, 'background_file' => null, 'logo_file' => null, 'start_bg_file' => null, 'gallery_password_hash' => null, 'booth_pin_hash' => null, 'settings_pin_enabled' => 0, 'settings_pin_hash' => null];
+$defaults = ['name' => '', 'slug' => '', 'start_text' => 'დააჭირე ღილაკს და გაიღიმე!', 'footer_text' => 'Graduation 2026', 'footer_color' => '#ffffff', 'countdown_seconds' => 3, 'between_seconds' => 2, 'after_print_seconds' => 5, 'idle_seconds' => 30, 'print_copies' => 1, 'print_mode' => 'browser', 'epson_email' => '', 'agent_url' => 'http://localhost:9180', 'agent_token' => '', 'print_quality' => 'high', 'filters' => implode(',', array_keys($filters)), 'default_filter' => 'none', 'brightness' => 20, 'gif_brightness' => 20, 'boomerang_enabled' => 1, 'boomerang_frames' => 16, 'mirror_output' => 0, 'photo_frame' => 1, 'photo_scale' => 100, 'save_to_device' => 1, 'is_active' => 1, 'background_file' => null, 'logo_file' => null, 'start_bg_file' => null, 'overlay_file' => null, 'gallery_password_hash' => null, 'booth_pin_hash' => null, 'settings_pin_enabled' => 0, 'settings_pin_hash' => null];
 $data = $ev ?: $defaults;
 $error = '';
 $clamp = fn($v, int $min, int $max): int => max($min, min($max, (int)$v));
@@ -113,7 +113,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pdo->prepare('UPDATE pb_events SET settings_pin_salt = ?, settings_pin_hash = ? WHERE id = ?')->execute([$salt, hash('sha256', $salt . $settingsPin), $eventId]);
             }
             $old = $ev ?: [];
-            foreach (['background_file' => 'background', 'logo_file' => 'logo', 'start_bg_file' => 'start'] as $col => $name) {
+            foreach (['background_file' => 'background', 'logo_file' => 'logo', 'start_bg_file' => 'start', 'overlay_file' => 'overlay'] as $col => $name) {
                 $new = save_event_asset($col, $eventId, $name);
                 $remove = isset($_POST['remove_' . $col]);
                 if ($new !== null || $remove) {
@@ -180,6 +180,12 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
       </div>
       <div><label for="footer_text">ქვედა წარწერა</label><input id="footer_text" name="footer_text" value="<?= e($data['footer_text']) ?>"></div>
       <div><label for="footer_color">წარწერის ფერი</label><input id="footer_color" name="footer_color" type="color" value="<?= e($data['footer_color']) ?>"></div>
+      <div>
+        <label for="overlay_file">ზედა ფენა (overlay): PNG გამჭვირვალე ადგილებით, 1051×1500 px</label>
+        <?php if (!empty($data['overlay_file'])): ?><img class="preview" src="<?= e(file_url($data['overlay_file'])) ?>" alt=""><label class="check"><input type="checkbox" name="remove_overlay_file"> წაშლა</label><?php endif; ?>
+        <input id="overlay_file" name="overlay_file" type="file" accept="image/png,image/webp">
+        <small>იდება მთელ სურათზე, ფოტოების ზემოთ (ჩარჩოები, სტიკერები, დეკორაცია). ფოტოების ადგილას დატოვე გამჭვირვალე.</small>
+      </div>
       <div>
         <label for="start_bg_file">საწყისი ეკრანის ფონი (სურვილისამებრ, ჰორიზონტალური)</label>
         <?php if ($data['start_bg_file']): ?><img class="preview" src="<?= e(file_url($data['start_bg_file'])) ?>" alt=""><label class="check"><input type="checkbox" name="remove_start_bg_file"> წაშლა</label><?php endif; ?>

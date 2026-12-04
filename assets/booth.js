@@ -19,7 +19,7 @@
   const FILTERS = Object.fromEntries(C.filters.map(f => [f.key, f.css]));
   let filter = C.defaultFilter;
   let busy = false, current = null, idleT = null, backT = null;
-  const assets = { bg: null, logo: null };
+  const assets = { bg: null, logo: null, overlay: null };
   function loadImg(src) {
     return new Promise(r => { if (!src) return r(null); const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
   }
@@ -169,6 +169,7 @@
       if (lw > 300) { lw = 300; lh = assets.logo.height * lw / assets.logo.width; }
       x.drawImage(assets.logo, W - M - lw, by + (bh - lh) / 2, lw, lh);
     }
+    if (assets.overlay) drawCover(x, assets.overlay, W, H); // overlay PNG over the whole print
     return c;
   }
   async function countdown(n) {
@@ -443,7 +444,7 @@
   document.addEventListener('contextmenu', e => e.preventDefault());
   (async () => {
     buildFilters(); setFilter(filter);
-    [assets.bg, assets.logo] = await Promise.all([loadImg(C.background), loadImg(C.logo)]);
+    [assets.bg, assets.logo, assets.overlay] = await Promise.all([loadImg(C.background), loadImg(C.logo), loadImg(C.overlay)]);
     await Q.open();
     updateStatus();
     startCam(store.get('pb_cam'));

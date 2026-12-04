@@ -21,6 +21,7 @@ CREATE TABLE pb_events (
   background_file VARCHAR(255) NULL,
   logo_file VARCHAR(255) NULL,
   start_bg_file VARCHAR(255) NULL,
+  overlay_file VARCHAR(255) NULL,
   countdown_seconds TINYINT UNSIGNED NOT NULL DEFAULT 3,
   between_seconds TINYINT UNSIGNED NOT NULL DEFAULT 2,
   after_print_seconds TINYINT UNSIGNED NOT NULL DEFAULT 5,

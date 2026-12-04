@@ -62,6 +62,7 @@ $conf = [
     'guestUrl' => guest_url(''),
     'sw' => base_url('sw.js'),
     'background' => file_url($ev['background_file']),
+    'overlay' => file_url($ev['overlay_file'] ?? null),
     'logo' => file_url($ev['logo_file']),
     'footerText' => (string)$ev['footer_text'],
     'footerColor' => $ev['footer_color'] ?: '#ffffff',
