@@ -140,7 +140,7 @@ header('Cache-Control: no-cache');
       <button id="print" class="big"><span class="ic">🖨</span> ბეჭდვა</button>
       <button id="again" class="big ghost"><span class="ic">↺</span> თავიდან</button>
       <p id="resultMsg" class="msg" aria-live="polite"></p>
-      <p id="backTimer" class="back-timer" hidden></p>
+      <div id="backTimer" class="back-timer" hidden><p id="backText"></p><div class="back-bar"><span id="backBar"></span></div></div>
     </aside>
   </div>
 </section>

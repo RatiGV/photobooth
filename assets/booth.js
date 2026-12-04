@@ -267,10 +267,14 @@
   function showBackTimer(seconds) {
     backDeadline = Date.now() + seconds * 1000;
     clearInterval(backTick);
-    const el = $('backTimer');
-    const draw = () => { const left = Math.max(0, Math.ceil((backDeadline - Date.now()) / 1000)); el.textContent = '⏱ საწყის ეკრანზე დაბრუნება: ' + left + ' წმ'; };
+    const el = $('backTimer'), txt = $('backText'), bar = $('backBar');
+    const draw = () => { const left = Math.max(0, Math.ceil((backDeadline - Date.now()) / 1000)); txt.textContent = '⏱ საწყის ეკრანზე დაბრუნება: ' + left + ' წმ'; };
     draw(); el.hidden = false;
     backTick = setInterval(draw, 250);
+    // line shrinks from the right to the left over the remaining time; starts full again on every reset
+    bar.style.transition = 'none'; bar.style.width = '100%';
+    void bar.offsetWidth;
+    bar.style.transition = 'width ' + seconds + 's linear'; bar.style.width = '0%';
   }
   function hideBackTimer() { clearInterval(backTick); backTick = 0; $('backTimer').hidden = true; }
   function armIdle() {
