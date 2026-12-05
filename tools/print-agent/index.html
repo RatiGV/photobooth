@@ -123,9 +123,11 @@ sudo lpinfo -m | grep -i L386</code></pre>
       <li>ჩართე L8100, შეაერთე USB-ით და Settings → Linux → <b>Manage USB devices</b>-ში ჩართე <b>EPSON L8100</b>.</li>
       <li>Terminal-ში გაუშვი (რამდენიმე წუთი სჭირდება, ბოლოს აჩვენებს ქაღალდის პარამეტრებს):
         <pre><code>curl -fsSL https://smartacademy.ge/photobooth/tools/print-agent/setup-l8100.sh -o setup-l8100.sh && bash setup-l8100.sh</code></pre></li>
-      <li>ბოლოს გამოჩენილი სია (PageSize, MediaType ...) გადაუღე ფოტო და გამოგზავნე: 9×13 კიდეების გარეშე და ფოტოქაღალდის ზუსტ ბრძანებას მიიღებ.</li>
-      <li>ბეჭდვის დამხმარე ახალ პრინტერზე (ბეჭდვის ხარისხის ადმინიდან არჩევა ჩაირთვება ქაღალდის პარამეტრების დაყენების შემდეგ):
-        <pre><code>curl -fsSL https://smartacademy.ge/photobooth/tools/print-agent/pb_print_agent.py -o pb_print_agent.py && python3 pb_print_agent.py --install --printer EpsonL8100 --token 2f0cd5dc34b065dd284a4dc91dc4dc32 --origin https://smartacademy.ge --booth-url https://smartacademy.ge/photobooth/booth/graduation-2026-n2 --media-prefix ""</code></pre></li>
+      <li>ქაღალდი: 9×13 კიდეების გარეშე (<code>TL</code>), პრიალა ფოტოქაღალდი, მაღალი ხარისხი, ფოტო მთელ ფურცელზე:
+        <pre><code>sudo lpadmin -p EpsonL8100 -o PageSize=TL -o MediaType=PMPHOTO_HIGH -o print-scaling-default=fill</code></pre></li>
+      <li>ბეჭდვის დამხმარე ახალ პრინტერზე (ბეჭდვის ხარისხი ადმინიდან იმართება):
+        <pre><code>curl -fsSL https://smartacademy.ge/photobooth/tools/print-agent/pb_print_agent.py -o pb_print_agent.py && python3 pb_print_agent.py --install --printer EpsonL8100 --token 2f0cd5dc34b065dd284a4dc91dc4dc32 --origin https://smartacademy.ge --booth-url https://smartacademy.ge/photobooth/booth/graduation-2026-n2 --media-prefix PMPHOTO_</code></pre>
+        L8100-ს „სწრაფი" ხარისხი არ აქვს: ადმინში „სწრაფი" ავტომატურად დაიბეჭდება „ნორმალურით".</li>
     </ol>
   </section>
   <section class="card">

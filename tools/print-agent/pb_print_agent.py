@@ -22,10 +22,35 @@ import tempfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
-VERSION = "1.4"
+VERSION = "1.5"
 QUALITIES = ("high", "normal", "draft")
 MAX_BYTES = 25 * 1024 * 1024
 CFG = {}
+
+
+def media_choices():
+    # MediaType values the printer driver offers, e.g. {"PMPHOTO_HIGH", "PMPHOTO_NORMAL", ...}
+    try:
+        out = subprocess.run(["lpoptions", "-p", CFG["printer"], "-l"], capture_output=True, text=True, timeout=5).stdout
+        for line in out.splitlines():
+            if line.startswith("MediaType"):
+                return {c.lstrip("*") for c in line.split(":", 1)[1].split()}
+    except Exception:
+        pass
+    return set()
+
+
+def media_for(quality):
+    # admin quality -> driver MediaType; a level the printer lacks falls back (draft -> normal -> high)
+    if quality not in QUALITIES or not CFG["media_prefix"]:
+        return None
+    choices = media_choices()
+    order = QUALITIES[QUALITIES.index(quality):] + tuple(reversed(QUALITIES[:QUALITIES.index(quality)]))
+    for q in (quality, "normal", "high") if quality == "draft" else order:
+        name = CFG["media_prefix"] + q.upper()
+        if not choices or name in choices:
+            return name
+    return None
 
 
 def printer_state():
@@ -123,7 +148,8 @@ class Handler(BaseHTTPRequestHandler):
             copies = 1
         # print quality chosen in the admin: maps to the driver's MediaType, e.g. PMPHOTO_HIGH / _NORMAL / _DRAFT
         quality = parse_qs(url.query).get("quality", [""])[0].lower()
-        extra = ["-o", "MediaType=" + CFG["media_prefix"] + quality.upper()] if quality in QUALITIES and CFG["media_prefix"] else []
+        media = media_for(quality)
+        extra = ["-o", "MediaType=" + media] if media else []
         fd, path = tempfile.mkstemp(prefix="pb-", suffix=".jpg")
         try:
             with os.fdopen(fd, "wb") as fh:
