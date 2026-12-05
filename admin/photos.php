@@ -21,7 +21,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         db()->prepare("DELETE FROM pb_photos WHERE event_id = ? AND id IN ($in)")->execute([$ev['id'], ...$ids]);
         flash(count($rows) . ' ფაილი წაიშალა');
     }
-    redirect(base_url('admin/photos.php?id=' . $ev['id']));
+    // stay on the same page (or the last one if that page is now empty)
+    $st = db()->prepare('SELECT COUNT(*) FROM pb_photos WHERE event_id = ?');
+    $st->execute([$ev['id']]);
+    $back = min(max(1, (int)($_POST['page'] ?? 1)), max(1, (int)ceil((int)$st->fetchColumn() / 48)));
+    redirect(base_url('admin/photos.php?id=' . $ev['id'] . ($back > 1 ? '&page=' . $back : '')));
 }
 $page = max(1, (int)($_GET['page'] ?? 1));
 $per = 48;
@@ -41,6 +45,7 @@ admin_header('ფოტოები - ' . $ev['name']);
 <?php else: ?>
 <form method="post" onsubmit="return confirm('მონიშნული ფაილები სამუდამოდ წაიშლება. გავაგრძელოთ?')">
   <?= csrf_field() ?>
+  <input type="hidden" name="page" value="<?= (int)$page ?>">
   <div class="pgrid">
     <?php foreach ($photos as $p): ?>
     <label class="pcard">
