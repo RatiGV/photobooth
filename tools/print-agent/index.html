@@ -117,6 +117,18 @@ sudo lpinfo -m | grep -i L386</code></pre>
     </ol>
   </section>
   <section class="card">
+    <h2>ახალი პრინტერი: Epson L8100</h2>
+    <p>L8100-ს სჭირდება Epson-ის ახალი დრაივერი (ESC/P-R 2), რომელიც ავტომატურად ჩამოიტვირთება Epson-იდან, შემოწმდება და დაყენდება.</p>
+    <ol>
+      <li>ჩართე L8100, შეაერთე USB-ით და Settings → Linux → <b>Manage USB devices</b>-ში ჩართე <b>EPSON L8100</b>.</li>
+      <li>Terminal-ში გაუშვი (რამდენიმე წუთი სჭირდება, ბოლოს აჩვენებს ქაღალდის პარამეტრებს):
+        <pre><code>curl -fsSL https://smartacademy.ge/photobooth/tools/print-agent/setup-l8100.sh -o setup-l8100.sh && bash setup-l8100.sh</code></pre></li>
+      <li>ბოლოს გამოჩენილი სია (PageSize, MediaType ...) გადაუღე ფოტო და გამოგზავნე: 9×13 კიდეების გარეშე და ფოტოქაღალდის ზუსტ ბრძანებას მიიღებ.</li>
+      <li>ბეჭდვის დამხმარე ახალ პრინტერზე (ბეჭდვის ხარისხის ადმინიდან არჩევა ჩაირთვება ქაღალდის პარამეტრების დაყენების შემდეგ):
+        <pre><code>curl -fsSL https://smartacademy.ge/photobooth/tools/print-agent/pb_print_agent.py -o pb_print_agent.py && python3 pb_print_agent.py --install --printer EpsonL8100 --token 2f0cd5dc34b065dd284a4dc91dc4dc32 --origin https://smartacademy.ge --booth-url https://smartacademy.ge/photobooth/booth/graduation-2026-n2 --media-prefix ""</code></pre></li>
+    </ol>
+  </section>
+  <section class="card">
     <h2>შენახული ფოტოები</h2>
     <p>როცა დამხმარე მუშაობს (ვერსია 1.2+), ფოტოები და GIF-ები ინახება პირდაპირ, ჩამოტვირთვის ფანჯრის გარეშე: Files → <b>Linux files</b> → <b>PhotoBooth</b> → ღონისძიების საქაღალდე. თუ დამხმარე არ მუშაობს, ბუთი ჩვეულებრივ ჩამოტვირთავს Downloads-ში.</p>
   </section>
