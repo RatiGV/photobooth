@@ -135,3 +135,12 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 #settings .switch-row input:checked + .switch::after{transform:translateX(20px)}
 #settings .switch-row input:focus-visible + .switch{outline:2px solid var(--acc);outline-offset:2px}
 #settings .switch-row input:disabled + .switch{opacity:.5}
+#delBtn{width:100%;color:#9b1c2c;background:rgba(255,214,218,.55);border-color:#ffc2c8}
+#delBtn[hidden]{display:none}
+#delPanel{position:fixed;inset:0;z-index:25;display:grid;place-items:center;padding:16px;background:rgba(240,236,242,.45);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#delPanel[hidden]{display:none}
+#delPanel .del-box{position:relative;margin:0;width:min(440px,100%)}
+#delPanel .row{display:flex;gap:10px;width:100%}
+#delPanel .row button{flex:1;width:auto}
+#delPanel .del-x{position:absolute;top:14px;right:14px;width:44px;height:44px;padding:0;border-radius:50%;font-size:18px}
+button.danger{background:var(--danger);color:#fff;border-color:rgba(255,255,255,.6)}

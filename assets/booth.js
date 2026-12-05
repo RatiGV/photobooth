@@ -63,7 +63,7 @@
     }
   };
   const uploaded = new Set();
-  let flushing = false, retryT = null;
+  let flushing = false, flushAgain = false, retryT = null;
   async function send(op) {
     const fd = new FormData();
     fd.append('e', C.slug); fd.append('code', op.code);
@@ -72,6 +72,8 @@
       url = C.api + 'upload.php';
       fd.append('kind', op.kind); fd.append('filter', op.filter); fd.append('taken_at', op.takenAt);
       fd.append('file', op.blob, op.code + '.' + op.ext);
+    } else if (op.op === 'delete') {
+      url = C.api + 'delete.php';
     } else {
       url = C.api + 'printed.php'; fd.append('n', op.n);
     }
@@ -83,18 +85,21 @@
     } catch (e) { return 'retry'; }
   }
   async function flush() {
-    if (flushing) return;
-    flushing = true; clearTimeout(retryT);
+    if (flushing) { flushAgain = true; return; }
+    flushing = true; flushAgain = false; clearTimeout(retryT);
     try {
       const ops = await Q.all();
       for (const op of ops) {
         const res = await send(op);
-        if (res === 'retry') { retryT = setTimeout(flush, 15000); break; }
+        if (res === 'retry') { retryT = setTimeout(() => { retryT = null; flush(); }, 15000); break; }
         if (res === 'drop') console.warn('Dropped queue item', op.op, op.code);
         await Q.del(op.id);
         if (op.op === 'upload' && res === 'ok') { uploaded.add(op.code); if (current && current.code === op.code) $('qrNote').hidden = true; }
       }
-    } finally { flushing = false; updateStatus(); }
+    } finally {
+      flushing = false; updateStatus();
+      if (flushAgain && !retryT) setTimeout(flush, 0);
+    }
   }
   async function updateStatus() {
     const n = (await Q.all()).length;
@@ -325,7 +330,7 @@
   async function finish(r) {
     const code = newCode();
     // data: URL, not blob: - the site's Content-Security-Policy allows img-src data: but not blob:
-    current = { ...r, code, url: await blobToDataURL(r.blob), printed: false };
+    current = { ...r, code, url: await blobToDataURL(r.blob), printed: false, fresh: true };
     await Q.add({ op: 'upload', code, kind: r.kind, filter, takenAt: Date.now(), blob: r.blob, ext: r.ext });
     if (C.saveToDevice) saveLocal(r.blob, C.slug + '-' + code + '.' + r.ext);
     showResult();
@@ -364,6 +369,8 @@
     $('print').hidden = r.kind !== 'photo';
     $('print').disabled = false;
     $('resultMsg').textContent = '';
+    $('delBtn').hidden = !r.fresh; // only right after taking, not when opened from the gallery
+    $('delPanel').hidden = true;
     clearTimeout(backT);
     show('result');
     armIdle();
@@ -434,6 +441,7 @@
     previewBrightness(B_PHOTO);
     current = null; busy = false;
     $('printArea').innerHTML = '';
+    $('delPanel').hidden = true;
     hint(''); $('count').textContent = '';
     show('start');
   }
@@ -499,6 +507,31 @@
     backT = setTimeout(reset, C.afterPrint * 1000);
     showBackTimer(C.afterPrint);
   }
+  /* ---------- delete (only on the result screen right after taking) ---------- */
+  function openDelete() {
+    if (!current || !current.fresh) return;
+    clearTimeout(idleT); clearTimeout(backT); hideBackTimer(); // timer stops while the question is open
+    $('delPanel').hidden = false;
+  }
+  function closeDelete() {
+    $('delPanel').hidden = true;
+    if (!current) return;
+    if (current.printed) { backT = setTimeout(reset, C.afterPrint * 1000); showBackTimer(C.afterPrint); }
+    else armIdle();
+  }
+  async function confirmDelete() {
+    if (!current) return;
+    const code = current.code;
+    $('delOk').disabled = true;
+    try {
+      // drop the not-yet-sent upload (and print count) from the queue, then ask the server to delete it too
+      for (const op of await Q.all()) if (op.code === code && op.op !== 'delete') await Q.del(op.id);
+      uploaded.delete(code);
+      await Q.add({ op: 'delete', code });
+    } finally { $('delOk').disabled = false; }
+    reset();
+    flush();
+  }
   function goFullscreen() {
     if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
   }
@@ -563,6 +596,10 @@
   if ($('goBoom')) $('goBoom').addEventListener('click', runBoomerang);
   $('print').addEventListener('click', doPrint);
   $('again').addEventListener('click', reset);
+  $('delBtn').addEventListener('click', openDelete);
+  $('delOk').addEventListener('click', confirmDelete);
+  $('delCancel').addEventListener('click', closeDelete);
+  $('delX').addEventListener('click', closeDelete);
   $('result').addEventListener('pointerdown', () => { if (!current || !current.printed) armIdle(); });
   /* ---------- settings panel (optional PIN) ---------- */
   let pinFails = 0, pinLockUntil = 0;

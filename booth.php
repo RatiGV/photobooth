@@ -147,6 +147,7 @@ header('Cache-Control: no-cache');
       <div id="qrBox"><canvas id="qr" width="260" height="260"></canvas><p>დაასკანერე და გადმოწერე ფოტო</p><p id="qrNote" class="note" hidden>ფოტო ბმულზე გამოჩნდება ინტერნეტის აღდგენისთანავე</p></div>
       <button id="print" class="big"><span class="ic">🖨</span> ბეჭდვა</button>
       <button id="again" class="big ghost"><span class="ic">↺</span> თავიდან</button>
+      <button id="delBtn" class="ghost" type="button" hidden><span class="ic">🗑</span> წაშლა</button>
       <p id="resultMsg" class="msg" aria-live="polite"></p>
       <div id="backTimer" class="back-timer" hidden><p id="backText"></p><div class="back-bar"><span id="backBar"></span></div></div>
     </aside>
@@ -188,6 +189,14 @@ header('Cache-Control: no-cache');
     <p id="setPinErr" class="pin-err" hidden></p>
     <div class="row"><button type="button" id="pinCancel" class="ghost">გაუქმება</button><button type="submit">გახსნა</button></div>
   </form>
+</div>
+<div id="delPanel" hidden>
+  <div class="pin-box del-box" role="dialog" aria-modal="true" aria-labelledby="delTitle">
+    <button id="delX" class="ghost small del-x" type="button" aria-label="დახურვა">✕</button>
+    <h1 id="delTitle">წავშალოთ?</h1>
+    <p>ფოტო სამუდამოდ წაიშლება და QR ბმულიც აღარ იმუშავებს.</p>
+    <div class="row"><button id="delCancel" type="button" class="ghost">დახურვა</button><button id="delOk" type="button" class="danger">წაშლა</button></div>
+  </div>
 </div>
 <div id="printArea"></div>
 <script>window.PB=<?= json_encode($conf, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;</script>
