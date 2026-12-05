@@ -71,9 +71,9 @@ function save_event_asset(string $field, int $eventId, string $name): ?string
         throw new RuntimeException('ფაილის ატვირთვა ვერ მოხერხდა (' . $field . ')');
     }
     $info = @getimagesize($f['tmp_name']);
-    $map = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'];
+    $map = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp', IMAGETYPE_GIF => 'gif'];
     if (!$info || !isset($map[$info[2]])) {
-        throw new RuntimeException('დასაშვებია მხოლოდ JPG, PNG ან WEBP (' . $field . ')');
+        throw new RuntimeException('დასაშვებია მხოლოდ JPG, PNG, WEBP ან GIF (' . $field . ')');
     }
     $relDir = 'uploads/' . $eventId;
     ensure_dir(PB_ROOT . '/' . $relDir);

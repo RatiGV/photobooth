@@ -8,7 +8,7 @@ if ($id && !$ev) {
     exit('Event not found');
 }
 $filters = pb_filters();
-$defaults = ['name' => '', 'slug' => '', 'start_text' => 'დააჭირე ღილაკს და გაიღიმე!', 'footer_text' => 'Graduation 2026', 'footer_color' => '#ffffff', 'countdown_seconds' => 3, 'between_seconds' => 2, 'after_print_seconds' => 5, 'idle_seconds' => 30, 'print_copies' => 1, 'print_mode' => 'browser', 'epson_email' => '', 'agent_url' => 'http://localhost:9180', 'agent_token' => '', 'print_quality' => 'high', 'filters' => implode(',', array_keys($filters)), 'default_filter' => 'none', 'brightness' => 20, 'gif_brightness' => 20, 'boomerang_enabled' => 1, 'boomerang_frames' => 16, 'mirror_output' => 0, 'mirror_preview' => 1, 'photo_frame' => 1, 'photo_scale' => 100, 'save_to_device' => 1, 'is_active' => 1, 'background_file' => null, 'logo_file' => null, 'start_bg_file' => null, 'overlay_file' => null, 'photo_count' => 2, 'single_background_file' => null, 'single_overlay_file' => null, 'single_slot_x' => 350, 'single_slot_y' => 330, 'single_slot_w' => 460, 'single_slot_h' => 850, 'gif_slot_x' => 350, 'gif_slot_y' => 330, 'gif_slot_w' => 460, 'gif_slot_h' => 818, 'gallery_password_hash' => null, 'booth_pin_hash' => null, 'settings_pin_enabled' => 0, 'settings_pin_hash' => null];
+$defaults = ['name' => '', 'slug' => '', 'start_text' => 'დააჭირე ღილაკს და გაიღიმე!', 'footer_text' => 'Graduation 2026', 'footer_color' => '#ffffff', 'countdown_seconds' => 3, 'between_seconds' => 2, 'after_print_seconds' => 5, 'idle_seconds' => 30, 'print_copies' => 1, 'print_mode' => 'browser', 'epson_email' => '', 'agent_url' => 'http://localhost:9180', 'agent_token' => '', 'print_quality' => 'high', 'filters' => implode(',', array_keys($filters)), 'default_filter' => 'none', 'brightness' => 20, 'gif_brightness' => 20, 'boomerang_enabled' => 1, 'boomerang_frames' => 16, 'mirror_output' => 0, 'mirror_preview' => 1, 'photo_frame' => 1, 'photo_scale' => 100, 'save_to_device' => 1, 'is_active' => 1, 'background_file' => null, 'logo_file' => null, 'start_bg_file' => null, 'overlay_file' => null, 'photo_count' => 2, 'single_background_file' => null, 'single_overlay_file' => null, 'single_slot_x' => 350, 'single_slot_y' => 330, 'single_slot_w' => 460, 'single_slot_h' => 850, 'gif_slot_x' => 350, 'gif_slot_y' => 330, 'gif_slot_w' => 460, 'gif_slot_h' => 818, 'gif_overlay_file' => null, 'gallery_password_hash' => null, 'booth_pin_hash' => null, 'settings_pin_enabled' => 0, 'settings_pin_hash' => null];
 $data = $ev ?: $defaults;
 $error = '';
 $clamp = fn($v, int $min, int $max): int => max($min, min($max, (int)$v));
@@ -128,7 +128,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pdo->prepare('UPDATE pb_events SET settings_pin_salt = ?, settings_pin_hash = ? WHERE id = ?')->execute([$salt, hash('sha256', $salt . $settingsPin), $eventId]);
             }
             $old = $ev ?: [];
-            foreach (['background_file' => 'background', 'logo_file' => 'logo', 'start_bg_file' => 'start', 'overlay_file' => 'overlay', 'single_background_file' => 'single-bg', 'single_overlay_file' => 'single-overlay'] as $col => $name) {
+            foreach (['background_file' => 'background', 'logo_file' => 'logo', 'start_bg_file' => 'start', 'overlay_file' => 'overlay', 'single_background_file' => 'single-bg', 'single_overlay_file' => 'single-overlay', 'gif_overlay_file' => 'gif-overlay'] as $col => $name) {
                 $new = save_event_asset($col, $eventId, $name);
                 $remove = isset($_POST['remove_' . $col]);
                 if ($new !== null || $remove) {
@@ -246,7 +246,7 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
     </div>
     <script>
     // live landscape preview of a photo area (p = 'single' or 'gif') on the 1-photo design
-    function pbSlotPreview(p, canvasId) {
+    function pbSlotPreview(p, canvasId, overlayInput) {
       var cv = document.getElementById(canvasId), x = cv.getContext('2d'), k = cv.height / 1051, imgs = { bg: null, overlay: null };
       function load(key, src) { if (!src) { imgs[key] = null; draw(); return; } var i = new Image(); i.onload = function () { imgs[key] = i; draw(); }; i.src = src; }
       function cover(img) { var s = Math.max(1051 / img.width, 1500 / img.height), w = img.width * s, h = img.height * s; x.drawImage(img, (1051 - w) / 2 * k, (1500 - h) / 2 * k, w * k, h * k); }
@@ -263,7 +263,7 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
         x.setLineDash([6, 4]); x.strokeStyle = '#e0475b'; x.lineWidth = 2; x.strokeRect(sx, sy, sw, sh); x.setLineDash([]);
       }
       [p + '_slot_x', p + '_slot_y', p + '_slot_w'].forEach(function (id) { document.getElementById(id).addEventListener('input', draw); });
-      [['single_background_file', 'bg'], ['single_overlay_file', 'overlay']].forEach(function (p) {
+      [['single_background_file', 'bg'], [overlayInput || 'single_overlay_file', 'overlay']].forEach(function (p) {
         document.getElementById(p[0]).addEventListener('change', function (e) { var f = e.target.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { load(p[1], r.result); }; r.readAsDataURL(f); });
       });
       load('bg', cv.dataset.bg); load('overlay', cv.dataset.overlay); draw();
@@ -300,7 +300,11 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
     <input id="boomerang_frames" name="boomerang_frames" type="number" min="8" max="30" value="<?= (int)$data['boomerang_frames'] ?>">
     <div class="grid2">
       <div>
-        <label>ფოტოს ადგილი GIF-ში (იგივე ფონი და overlay, რაც „ბეჭდვის დიზაინი: 1 ფოტო"-ში)</label>
+        <label for="gif_overlay_file">GIF-ის ზედა ფენა (overlay): ვერტიკალური 1051×1500, ფანჯარა გამჭვირვალე. შეიძლება ანიმირებული PNG ან GIF</label>
+        <?php if (!empty($data['gif_overlay_file'])): ?><img class="preview" src="<?= e(file_url($data['gif_overlay_file'])) ?>" alt=""><label class="check"><input type="checkbox" name="remove_gif_overlay_file"> წაშლა</label><?php endif; ?>
+        <input id="gif_overlay_file" name="gif_overlay_file" type="file" accept="image/png,image/gif,image/webp">
+        <small>ცარიელზე GIF იყენებს „ბეჭდვის დიზაინი: 1 ფოტო"-ს overlay-ს. ანიმირებული ფაილის კადრები GIF-ში ითამაშებს.</small>
+        <label>ფოტოს ადგილი GIF-ში (ფონი იგივეა, რაც „ბეჭდვის დიზაინი: 1 ფოტო"-ში)</label>
         <div class="grid4 slot-fields">
           <div><label for="gif_slot_x">X (მარცხნიდან)</label><input id="gif_slot_x" name="gif_slot_x" type="number" min="0" max="1000" value="<?= (int)$data['gif_slot_x'] ?>"></div>
           <div><label for="gif_slot_y">Y (ზემოდან)</label><input id="gif_slot_y" name="gif_slot_y" type="number" min="0" max="1450" value="<?= (int)$data['gif_slot_y'] ?>"></div>
@@ -311,10 +315,10 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
       </div>
       <div>
         <label>GIF-ის გადახედვა</label>
-        <canvas id="gifPreview" width="480" height="336" class="single-preview" data-bg="<?= e(file_url($data['single_background_file'] ?? null) ?? '') ?>" data-overlay="<?= e(file_url($data['single_overlay_file'] ?? null) ?? '') ?>"></canvas>
+        <canvas id="gifPreview" width="480" height="336" class="single-preview" data-bg="<?= e(file_url($data['single_background_file'] ?? null) ?? '') ?>" data-overlay="<?= e(file_url(($data['gif_overlay_file'] ?? null) ?: ($data['single_overlay_file'] ?? null)) ?? '') ?>"></canvas>
       </div>
     </div>
-    <script>pbSlotPreview('gif', 'gifPreview');</script>
+    <script>pbSlotPreview('gif', 'gifPreview', 'gif_overlay_file');</script>
   </section>
   <section class="card">
     <h2>ბეჭდვა და შენახვა</h2>

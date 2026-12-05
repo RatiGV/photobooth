@@ -176,7 +176,7 @@
      overlay window; the picture shown on screen, saved and uploaded is the same sheet turned landscape
      (rotated 90° counter-clockwise), so the photo and the design read upright. Slot is in portrait px. */
   // scale < 1 renders a smaller copy (used for boomerang GIF frames)
-  function composeSingle(shot, scale = 1, slot = C.single.slot) {
+  function composeSingle(shot, scale = 1, slot = C.single.slot, overlay = assets.singleOverlay) {
     const s = slot, c = document.createElement('canvas'); c.width = Math.round(H * scale); c.height = Math.round(W * scale);
     const x = c.getContext('2d');
     x.setTransform(scale, 0, 0, scale, 0, 0);
@@ -189,7 +189,7 @@
     const k = Math.max(rw / shot.width, rh / shot.height), dw = shot.width * k, dh = shot.height * k;
     x.drawImage(shot, rx + (rw - dw) / 2, ry + (rh - dh) / 2, dw, dh);
     x.restore();
-    if (assets.singleOverlay) portrait(assets.singleOverlay);
+    if (overlay) portrait(overlay);
     return c;
   }
   async function countdown(n) {
@@ -227,6 +227,37 @@
       await finish({ kind: 'photo', blob, ext: 'jpg' });
     } catch (e) { console.error(e); reset(); }
   }
+  // Animated overlay (APNG, GIF, WebP): all frames decoded with ImageDecoder; a still image becomes one frame.
+  async function loadAnimated(url) {
+    if (!url) return null;
+    try {
+      if (!('ImageDecoder' in window)) throw new Error('no ImageDecoder');
+      const res = await fetch(url);
+      const type = (res.headers.get('content-type') || '').split(';')[0] || (/\.gif(\?|$)/i.test(url) ? 'image/gif' : /\.webp(\?|$)/i.test(url) ? 'image/webp' : 'image/png');
+      const dec = new ImageDecoder({ data: await res.arrayBuffer(), type });
+      await dec.tracks.ready;
+      const count = dec.tracks.selectedTrack ? dec.tracks.selectedTrack.frameCount : 1, frames = [];
+      let t = 0;
+      for (let i = 0; i < count; i++) {
+        const { image } = await dec.decode({ frameIndex: i });
+        const c = document.createElement('canvas'); c.width = image.displayWidth; c.height = image.displayHeight;
+        c.getContext('2d').drawImage(image, 0, 0);
+        const dur = image.duration ? image.duration / 1000 : 100;
+        frames.push({ img: c, start: t }); t += Math.max(20, dur);
+        image.close();
+      }
+      dec.close();
+      return { frames, total: t };
+    } catch (e) {
+      const img = await loadImg(url);
+      return img ? { frames: [{ img, start: 0 }], total: 100 } : null;
+    }
+  }
+  function animFrameAt(anim, ms) {
+    const t = ms % anim.total; let f = anim.frames[0];
+    for (const fr of anim.frames) { if (fr.start <= t) f = fr; else break; }
+    return f.img;
+  }
   async function runBoomerang() {
     if (busy || !v.videoWidth) return;
     busy = true; goFullscreen(); show(null); previewBrightness(B_GIF);
@@ -234,15 +265,14 @@
       hint('ბუმერანგი - იმოძრავე!');
       await countdown(C.countdown);
       hint('● REC');
-      const frames = [];
-      // With a 1-photo design (background/overlay) the GIF uses the same frame, landscape, at half size.
-      const design = !!(assets.singleOverlay || assets.singleBg), GS = 0.5, sl = C.gifSlot || C.single.slot;
+      const frames = [], shots = [];
+      // With a 1-photo design (background/overlay, or the GIF's own overlay) the GIF uses that frame, landscape, at half size.
+      const anim = assets.gifAnim, design = !!(anim || assets.singleOverlay || assets.singleBg), GS = 0.5, sl = C.gifSlot || C.single.slot;
       let lastPulse = 0;
       for (let i = 0; i < C.boomFrames; i++) {
         const t0 = performance.now();
         if (design) {
-          const f = composeSingle(grab(Math.round(sl.h * GS), Math.round(sl.w * GS)), GS, sl);
-          frames.push(f.getContext('2d').getImageData(0, 0, f.width, f.height));
+          shots.push(grab(Math.round(sl.h * GS), Math.round(sl.w * GS)));
         } else {
           const c = grab(BW, BH), x = c.getContext('2d');
           if (assets.logo) { const lh = 44, lw = Math.min(160, assets.logo.width * lh / assets.logo.height); x.drawImage(assets.logo, BW - lw - 12, BH - lh - 10, lw, lh); }
@@ -255,7 +285,16 @@
       await sleep(Math.max(0, lastPulse + 350 - performance.now())); // keep flashes at most ~3 per second
       await flashFx();
       hint(''); show('busy');
-      const order = frames.map((_, i) => i).concat(frames.map((_, i) => i).slice(1, -1).reverse());
+      let order;
+      if (design) {
+        // boomerang sequence of the shots; the overlay (animated if it has frames) advances with time
+        const seq = shots.map((_, i) => i).concat(shots.map((_, i) => i).slice(1, -1).reverse());
+        seq.forEach((si, k) => {
+          const f = composeSingle(shots[si], GS, sl, anim ? animFrameAt(anim, k * 70) : assets.singleOverlay);
+          frames.push(f.getContext('2d').getImageData(0, 0, f.width, f.height));
+        });
+        order = frames.map((_, i) => i);
+      } else order = frames.map((_, i) => i).concat(frames.map((_, i) => i).slice(1, -1).reverse());
       const bytes = await GIFEnc.encode(frames, { delay: 70, order, onProgress: p => { $('busyText').textContent = 'მზადდება... ' + Math.round(p * 100) + '%'; } });
       await finish({ kind: 'boomerang', blob: new Blob([bytes], { type: 'image/gif' }), ext: 'gif' });
     } catch (e) { console.error(e); reset(); }
@@ -589,7 +628,7 @@
   document.addEventListener('contextmenu', e => e.preventDefault());
   (async () => {
     buildFilters(); setFilter(filter);
-    [assets.bg, assets.logo, assets.overlay, assets.singleBg, assets.singleOverlay] = await Promise.all([loadImg(C.background), loadImg(C.logo), loadImg(C.overlay), loadImg(C.single.background), loadImg(C.single.overlay)]);
+    [assets.bg, assets.logo, assets.overlay, assets.singleBg, assets.singleOverlay, assets.gifAnim] = await Promise.all([loadImg(C.background), loadImg(C.logo), loadImg(C.overlay), loadImg(C.single.background), loadImg(C.single.overlay), loadAnimated(C.gifOverlay)]);
     await Q.open();
     updateStatus();
     startCam(store.get('pb_cam'));

@@ -64,6 +64,7 @@ $conf = [
     'background' => file_url($ev['background_file']),
     'overlay' => file_url($ev['overlay_file'] ?? null),
     'photoCount' => (int)($ev['photo_count'] ?? 2) === 1 ? 1 : 2,
+    'gifOverlay' => file_url($ev['gif_overlay_file'] ?? null),
     'gifSlot' => ['x' => (int)($ev['gif_slot_x'] ?? 350), 'y' => (int)($ev['gif_slot_y'] ?? 330), 'w' => max(50, (int)($ev['gif_slot_w'] ?? 460)), 'h' => max(50, (int)($ev['gif_slot_h'] ?? 818))],
     'single' => ['background' => file_url($ev['single_background_file'] ?? null), 'overlay' => file_url($ev['single_overlay_file'] ?? null), 'slot' => ['x' => (int)($ev['single_slot_x'] ?? 350), 'y' => (int)($ev['single_slot_y'] ?? 330), 'w' => max(50, (int)($ev['single_slot_w'] ?? 460)), 'h' => max(50, (int)($ev['single_slot_h'] ?? 850))]],
     'logo' => file_url($ev['logo_file']),
