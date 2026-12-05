@@ -176,8 +176,8 @@
      overlay window; the picture shown on screen, saved and uploaded is the same sheet turned landscape
      (rotated 90° counter-clockwise), so the photo and the design read upright. Slot is in portrait px. */
   // scale < 1 renders a smaller copy (used for boomerang GIF frames)
-  function composeSingle(shot, scale = 1) {
-    const s = C.single.slot, c = document.createElement('canvas'); c.width = Math.round(H * scale); c.height = Math.round(W * scale);
+  function composeSingle(shot, scale = 1, slot = C.single.slot) {
+    const s = slot, c = document.createElement('canvas'); c.width = Math.round(H * scale); c.height = Math.round(W * scale);
     const x = c.getContext('2d');
     x.setTransform(scale, 0, 0, scale, 0, 0);
     x.fillStyle = '#fff'; x.fillRect(0, 0, H, W);
@@ -236,12 +236,12 @@
       hint('● REC');
       const frames = [];
       // With a 1-photo design (background/overlay) the GIF uses the same frame, landscape, at half size.
-      const design = !!(assets.singleOverlay || assets.singleBg), GS = 0.5, sl = C.single.slot;
+      const design = !!(assets.singleOverlay || assets.singleBg), GS = 0.5, sl = C.gifSlot || C.single.slot;
       let lastPulse = 0;
       for (let i = 0; i < C.boomFrames; i++) {
         const t0 = performance.now();
         if (design) {
-          const f = composeSingle(grab(Math.round(sl.h * GS), Math.round(sl.w * GS)), GS);
+          const f = composeSingle(grab(Math.round(sl.h * GS), Math.round(sl.w * GS)), GS, sl);
           frames.push(f.getContext('2d').getImageData(0, 0, f.width, f.height));
         } else {
           const c = grab(BW, BH), x = c.getContext('2d');
