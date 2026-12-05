@@ -123,3 +123,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 @keyframes accIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 #closeSet{background:#ffd6da;color:#9b1c2c;border-color:#ffc2c8}
 #closeSet:hover{background:#ffc7cd}
+.phone-actions{display:flex;gap:10px}
+.phone-actions[hidden]{display:none}
+.phone-actions button{flex:1;min-height:52px;padding:10px 14px;font-size:17px;font-weight:600;background:#fff}
+.phone-actions .ic{color:var(--acc)}

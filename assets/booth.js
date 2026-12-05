@@ -295,8 +295,30 @@
     if (current && current.code === code && !uploaded.has(code)) $('qrNote').hidden = false;
   }
   // Result screen for `current` (new photo or one opened from the gallery)
+  // Download / share buttons under the picture, only when the booth runs on a phone
+  const IS_PHONE = /iPhone|iPod|Android.+Mobile|Windows Phone/i.test(navigator.userAgent) || (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600);
+  function fileName() { return C.slug + '-' + current.code + '.' + (current.ext || (current.kind === 'boomerang' ? 'gif' : 'jpg')); }
+  function phoneDownload() {
+    if (!current) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(current.blob); a.download = fileName();
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    armIdle();
+  }
+  async function phoneShare() {
+    if (!current) return;
+    armIdle();
+    const file = new File([current.blob], fileName(), { type: current.blob.type || (current.kind === 'boomerang' ? 'image/gif' : 'image/jpeg') });
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: C.eventName });
+      else if (navigator.share) await navigator.share({ title: C.eventName, url: C.guestUrl + current.code });
+      else phoneDownload();
+    } catch (e) { /* share sheet closed */ }
+  }
   function showResult() {
     const r = current;
+    $('phoneActions').hidden = !IS_PHONE;
     $('out').src = r.url;
     drawQR(C.guestUrl + r.code);
     $('qrNote').hidden = true;
@@ -528,6 +550,8 @@
   });
   $('closeSet').addEventListener('click', () => { $('settings').hidden = true; });
   $('fs').addEventListener('click', goFullscreen);
+  $('dlBtn').addEventListener('click', phoneDownload);
+  $('shareBtn').addEventListener('click', phoneShare);
   $('galleryBtn').addEventListener('click', openGallery);
   $('galleryClose').addEventListener('click', () => { $('galleryPanel').hidden = true; });
   if ($('agentCmdCopy')) $('agentCmdCopy').addEventListener('click', () => {
