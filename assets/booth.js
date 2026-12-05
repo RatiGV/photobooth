@@ -262,7 +262,7 @@
     if (busy || !v.videoWidth) return;
     busy = true; goFullscreen(); show(null); previewBrightness(B_GIF);
     try {
-      hint('ბუმერანგი - იმოძრავე!');
+      hint('GIF - იმოძრავე!');
       await countdown(C.countdown);
       hint('● REC');
       const frames = [], shots = [];

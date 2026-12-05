@@ -132,7 +132,7 @@ header('Cache-Control: no-cache');
     <h1><?= e($ev['start_text'] ?: $ev['name']) ?></h1>
     <div class="modes">
       <button id="goPhoto" class="big"><span class="ic">📸</span> ფოტო</button>
-      <?php if ($ev['boomerang_enabled']): ?><button id="goBoom" class="big alt"><span class="ic">🔁</span> ბუმერანგი</button><?php endif; ?>
+      <?php if ($ev['boomerang_enabled']): ?><button id="goBoom" class="big alt"><span class="ic">🔁</span> GIF</button><?php endif; ?>
     </div>
     <div id="filters" class="chips" role="radiogroup" aria-label="ფილტრი"></div>
     <p id="fxNote" class="fx-note" aria-live="polite"></p>
