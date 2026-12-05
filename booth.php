@@ -94,6 +94,7 @@ $conf = [
     'fxBase' => base_url('assets/fx/'),
     // Checked on the device (works offline); this page is only served to authorized booth devices.
     'settingsPin' => $ev['settings_pin_enabled'] && $ev['settings_pin_hash'] ? ['salt' => $ev['settings_pin_salt'], 'hash' => $ev['settings_pin_hash']] : null,
+    'settingsPinSet' => (bool)$ev['settings_pin_hash'],
 ];
 $startBg = file_url($ev['start_bg_file']);
 header('Cache-Control: no-cache');
@@ -160,6 +161,8 @@ header('Cache-Control: no-cache');
 <div id="status" title="ატვირთვის რიგი"></div>
 <div id="settings" hidden>
   <h2>ბუთის პარამეტრები</h2>
+  <label class="switch-row" for="pinToggle"><span>🔒 პარამეტრები PIN-ით</span><input id="pinToggle" type="checkbox" role="switch"><span class="switch" aria-hidden="true"></span></label>
+  <p id="pinToggleNote" class="note" hidden></p>
   <label for="cam">კამერა</label>
   <select id="cam"></select>
   <p class="note">დანარჩენი პარამეტრები იმართება ადმინ პანელიდან.</p>

@@ -550,6 +550,24 @@
   });
   $('closeSet').addEventListener('click', () => { $('settings').hidden = true; });
   $('fs').addEventListener('click', goFullscreen);
+  // Settings PIN on/off from the menu (the PIN itself is set in the admin)
+  (function () {
+    const t = $('pinToggle'), note = $('pinToggleNote');
+    const say = m => { note.textContent = m || ''; note.hidden = !m; };
+    t.checked = !!C.settingsPin;
+    if (!C.settingsPinSet) { t.disabled = true; say('PIN ადმინში არ არის დაყენებული (ღონისძიება → ბუთის პარამეტრების PIN).'); }
+    t.addEventListener('change', async () => {
+      const want = t.checked; t.disabled = true; say('ინახება...');
+      try {
+        const fd = new FormData(); fd.append('e', C.slug); fd.append('enabled', want ? '1' : '0');
+        const r = await fetch(C.api + 'settings_pin.php', { method: 'POST', body: fd, cache: 'no-store' }), j = await r.json();
+        if (!r.ok || !j.ok) throw new Error(j.error || r.status);
+        C.settingsPin = j.settingsPin;
+        say(want ? 'PIN ჩართულია: ⚙ შემდეგ ჯერზე PIN-ს მოითხოვს.' : 'PIN გამორთულია.');
+      } catch (e) { t.checked = !want; say('ვერ შეინახა (საჭიროა ინტერნეტი). სცადე თავიდან.'); }
+      t.disabled = !C.settingsPinSet;
+    });
+  })();
   $('dlBtn').addEventListener('click', phoneDownload);
   $('shareBtn').addEventListener('click', phoneShare);
   $('galleryBtn').addEventListener('click', openGallery);
