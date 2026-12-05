@@ -13,7 +13,8 @@ WORK="$HOME/.cache/escpr2-build"
 echo "== 1/5 build tools"
 sudo apt-get update -qq
 sudo apt-get install -y -qq build-essential autoconf automake libtool libcups2-dev libcupsimage2-dev cups ghostscript curl >/dev/null
-if ! ls /usr/share/ppd/epson-inkjet-printer-escpr2 >/dev/null 2>&1 && ! sudo lpinfo -m 2>/dev/null | grep -qi "escpr2\|${MODEL}"; then
+# installed = CUPS already lists a driver for this exact model (FORCE=1 rebuilds anyway)
+if [ "${FORCE:-0}" = 1 ] || ! sudo lpinfo -m 2>/dev/null | grep -qi "${MODEL}[ _]Series"; then
   echo "== 2/5 download Epson driver $VER"
   rm -rf "$WORK" && mkdir -p "$WORK" && cd "$WORK"
   curl --user-agent Firefox -fL --retry 3 -o driver.tar.gz "$URL"
