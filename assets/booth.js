@@ -368,6 +368,9 @@
     $('qrNote').hidden = true;
     $('print').hidden = r.kind !== 'photo';
     $('print').disabled = false;
+    $('copyPick').hidden = r.kind !== 'photo';
+    r.copies = Math.min(MAX_COPIES, C.printCopies);
+    drawCopies();
     $('resultMsg').textContent = '';
     $('delBtn').hidden = !r.fresh; // only right after taking, not when opened from the gallery
     $('delPanel').hidden = true;
@@ -456,31 +459,45 @@
     const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
     return (current.print = { blob, url: c.toDataURL('image/jpeg', 0.92) });
   }
+  /* ---------- number of copies, chosen on the result screen (1-5, starts at the admin value) ---------- */
+  const MAX_COPIES = 5;
+  function copies() { return current && current.copies ? current.copies : Math.min(MAX_COPIES, C.printCopies); }
+  function drawCopies() {
+    const n = copies(), locked = !current || current.printed;
+    $('copyN').textContent = n;
+    $('copyMinus').disabled = locked || n <= 1;
+    $('copyPlus').disabled = locked || n >= MAX_COPIES;
+  }
+  function changeCopies(d) {
+    if (!current || current.printed) return;
+    current.copies = Math.max(1, Math.min(MAX_COPIES, copies() + d));
+    drawCopies();
+  }
   async function browserPrint() {
     const area = $('printArea'); area.innerHTML = '';
     const loads = [], pv = await printVersion();
-    for (let i = 0; i < C.printCopies; i++) {
+    for (let i = 0; i < copies(); i++) {
       const img = new Image(); img.src = pv.url; area.appendChild(img);
       loads.push(img.decode().catch(() => {}));
     }
     await Promise.all(loads);
     window.print(); // with --kiosk-printing it prints directly; on ChromeOS a dialog appears
-    await Q.add({ op: 'printed', code: current.code, n: C.printCopies });
+    await Q.add({ op: 'printed', code: current.code, n: copies() });
   }
   async function epsonPrint() {
     await flush();
     if (!uploaded.has(current.code)) return false;
     const fd = new FormData();
-    fd.append('e', C.slug); fd.append('code', current.code);
+    fd.append('e', C.slug); fd.append('code', current.code); fd.append('copies', copies());
     try { const r = await fetch(C.api + 'print.php', { method: 'POST', body: fd }); return r.ok; } catch (e) { return false; }
   }
   // Silent USB printing through the local print helper (tools/print-agent) on the booth device.
   async function agentPrint() {
     try {
       const pv = await printVersion();
-      const r = await fetch(C.agentUrl + '/print?copies=' + C.printCopies + '&quality=' + encodeURIComponent(C.printQuality || 'high'), { method: 'POST', headers: { 'Content-Type': 'image/jpeg', 'X-PB-Token': C.agentToken }, body: pv.blob });
+      const r = await fetch(C.agentUrl + '/print?copies=' + copies() + '&quality=' + encodeURIComponent(C.printQuality || 'high'), { method: 'POST', headers: { 'Content-Type': 'image/jpeg', 'X-PB-Token': C.agentToken }, body: pv.blob });
       if (!r.ok) { console.warn('Print helper error', r.status, await r.text().catch(() => '')); return false; }
-      await Q.add({ op: 'printed', code: current.code, n: C.printCopies });
+      await Q.add({ op: 'printed', code: current.code, n: copies() });
       return true;
     } catch (e) { console.warn('Print helper unreachable', e); return false; }
   }
@@ -497,6 +514,7 @@
     clearTimeout(idleT);
     current.printed = true;
     $('print').disabled = true;
+    drawCopies();
     $('resultMsg').textContent = 'იბეჭდება...';
     let done = false;
     if (C.printMode === 'epson_email') done = await epsonPrint();
@@ -597,6 +615,8 @@
   $('print').addEventListener('click', doPrint);
   $('again').addEventListener('click', reset);
   $('delBtn').addEventListener('click', openDelete);
+  $('copyMinus').addEventListener('click', () => changeCopies(-1));
+  $('copyPlus').addEventListener('click', () => changeCopies(1));
   $('delOk').addEventListener('click', confirmDelete);
   $('delCancel').addEventListener('click', closeDelete);
   $('delX').addEventListener('click', closeDelete);

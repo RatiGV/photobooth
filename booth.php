@@ -145,6 +145,7 @@ header('Cache-Control: no-cache');
     <aside class="side">
       <div id="phoneActions" class="phone-actions" hidden><button id="dlBtn" type="button"><span class="ic">⬇</span> გადმოწერა</button><button id="shareBtn" type="button" class="ghost"><span class="ic">↗</span> გაზიარება</button></div>
       <div id="qrBox"><canvas id="qr" width="260" height="260"></canvas><p>დაასკანერე და გადმოწერე ფოტო</p><p id="qrNote" class="note" hidden>ფოტო ბმულზე გამოჩნდება ინტერნეტის აღდგენისთანავე</p></div>
+      <div id="copyPick" class="copy-pick" hidden><span>ასლები</span><div class="stepper"><button id="copyMinus" type="button" class="ghost" aria-label="ნაკლები">−</button><b id="copyN" aria-live="polite">1</b><button id="copyPlus" type="button" class="ghost" aria-label="მეტი">+</button></div></div>
       <button id="print" class="big"><span class="ic">🖨</span> ბეჭდვა</button>
       <button id="again" class="big ghost"><span class="ic">↺</span> თავიდან</button>
       <button id="delBtn" class="ghost" type="button" hidden><span class="ic">🗑</span> წაშლა</button>

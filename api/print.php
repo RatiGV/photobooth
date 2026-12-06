@@ -17,7 +17,7 @@ $data = @file_get_contents(PB_ROOT . '/' . $photo['file_path']);
 if ($data === false) {
     json_out(['ok' => false, 'error' => 'file_missing'], 404);
 }
-$copies = max(1, min(5, (int)$ev['print_copies']));
+$copies = max(1, min(5, (int)($_POST['copies'] ?? $ev['print_copies'])));
 $b = 'pb' . bin2hex(random_bytes(8));
 $headers = 'From: ' . cfg('mail_from') . "\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"$b\"";
 $body = "--$b\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nPhoto booth print $code\r\n";

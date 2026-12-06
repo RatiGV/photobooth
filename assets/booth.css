@@ -144,3 +144,10 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 #delPanel .row button{flex:1;width:auto}
 #delPanel .del-x{position:absolute;top:14px;right:14px;width:44px;height:44px;padding:0;border-radius:50%;font-size:18px}
 button.danger{background:var(--danger);color:#fff;border-color:rgba(255,255,255,.6)}
+.copy-pick{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 18px;border-radius:999px;background:var(--glass);border:2px solid var(--glass-line);box-shadow:var(--glass-shadow)}
+.copy-pick[hidden]{display:none}
+.copy-pick>span{font-size:18px;color:var(--ink)}
+.copy-pick .stepper{display:flex;align-items:center;gap:6px}
+.copy-pick .stepper button{width:48px;height:48px;padding:0;border-radius:50%;font-size:24px;line-height:1;box-shadow:none}
+.copy-pick .stepper button:disabled{opacity:.35}
+.copy-pick b{min-width:30px;text-align:center;font-size:24px;font-weight:600}
