@@ -87,6 +87,7 @@ $conf = [
     'boomFrames' => max(8, min(30, (int)$ev['boomerang_frames'])),
     'mirrorOutput' => (bool)$ev['mirror_output'],
     'mirrorPreview' => (bool)($ev['mirror_preview'] ?? 1),
+    'preview' => ['on' => (bool)($ev['preview_custom'] ?? 0), 'x' => (float)($ev['preview_x'] ?? 0), 'y' => (float)($ev['preview_y'] ?? 0), 'w' => (float)($ev['preview_w'] ?? 100)],
     'saveToDevice' => (bool)$ev['save_to_device'],
     'photoFrame' => (bool)($ev['photo_frame'] ?? 1),
     'photoScale' => max(30, min(100, (int)($ev['photo_scale'] ?? 100))),
@@ -168,6 +169,17 @@ header('Cache-Control: no-cache');
   <p id="pinToggleNote" class="note" hidden></p>
   <label for="cam">კამერა</label>
   <select id="cam"></select>
+  <details class="acc" id="pvAcc">
+    <summary>📷 კამერის გადახედვა (ზომა და ადგილი)</summary>
+    <div class="acc-body pv-body">
+      <label class="switch-row" for="pvOn"><span>ზომა და ადგილი ხელით</span><input id="pvOn" type="checkbox" role="switch"><span class="switch" aria-hidden="true"></span></label>
+      <label for="pvW">სიგანე (zoom): <b id="pvWv"></b></label><input id="pvW" type="range" min="10" max="300" step="0.5">
+      <label for="pvX">X (მარცხნიდან): <b id="pvXv"></b></label><input id="pvX" type="range" min="-100" max="100" step="0.5">
+      <label for="pvY">Y (ზემოდან): <b id="pvYv"></b></label><input id="pvY" type="range" min="-100" max="100" step="0.5">
+      <div class="row"><button id="pvSave" type="button">შენახვა</button><button id="pvReset" type="button" class="ghost">გაუქმება</button></div>
+      <p id="pvNote" class="note" aria-live="polite">ცვლილება ეკრანზე მაშინვე ჩანს. „შენახვა" ინახავს ადმინ პანელშიც.</p>
+    </div>
+  </details>
   <p class="note">დანარჩენი პარამეტრები იმართება ადმინ პანელიდან.</p>
   <p id="agentStatus" class="note" hidden></p>
   <div class="row"><button id="agentTest" class="ghost" hidden>🖨 პრინტერის შემოწმება</button></div>

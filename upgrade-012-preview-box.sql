@@ -1,0 +1,2 @@
+-- Camera preview on the start screen: own size and position (0 = full screen, as before)
+ALTER TABLE pb_events ADD COLUMN preview_custom TINYINT(1) NOT NULL DEFAULT 0 AFTER mirror_preview, ADD COLUMN preview_x DECIMAL(5,1) NOT NULL DEFAULT 0 AFTER preview_custom, ADD COLUMN preview_y DECIMAL(5,1) NOT NULL DEFAULT 0 AFTER preview_x, ADD COLUMN preview_w DECIMAL(5,1) NOT NULL DEFAULT 100 AFTER preview_y;

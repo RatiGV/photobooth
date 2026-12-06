@@ -627,6 +627,35 @@
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
     return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
   }
+  /* ---------- camera preview size and position (start screen and countdown) ---------- */
+  let pv = Object.assign({ on: false, x: 0, y: 0, w: 100 }, C.preview || {});
+  function applyPreview(p) {
+    [v, $('cy')].forEach(el => {
+      const s = el.style;
+      if (p.on) { s.position = 'absolute'; s.inset = 'auto'; s.left = p.x + '%'; s.top = p.y + '%'; s.width = p.w + '%'; s.height = 'auto'; s.aspectRatio = '16 / 9'; }
+      else { s.position = s.inset = s.left = s.top = s.width = s.height = s.aspectRatio = ''; }
+    });
+  }
+  function pvForm(p) {
+    $('pvOn').checked = p.on; $('pvW').value = p.w; $('pvX').value = p.x; $('pvY').value = p.y;
+    $('pvWv').textContent = p.w + '%'; $('pvXv').textContent = p.x + '%'; $('pvYv').textContent = p.y + '%';
+    ['pvW', 'pvX', 'pvY'].forEach(id => { $(id).disabled = !p.on; });
+  }
+  function pvRead() { return { on: $('pvOn').checked, w: +$('pvW').value, x: +$('pvX').value, y: +$('pvY').value }; }
+  function pvLive() { const p = pvRead(); pvForm(p); applyPreview(p); }
+  async function pvSave() {
+    const p = pvRead(), fd = new FormData();
+    fd.append('e', C.slug); fd.append('on', p.on ? '1' : '0'); fd.append('x', p.x); fd.append('y', p.y); fd.append('w', p.w);
+    $('pvSave').disabled = true;
+    try {
+      const r = await fetch(C.api + 'preview.php', { method: 'POST', body: fd, cache: 'no-store' });
+      const j = await r.json();
+      if (!r.ok || !j.ok) throw new Error(j.error || r.status);
+      pv = j.preview; pvForm(pv); applyPreview(pv);
+      $('pvNote').textContent = '✅ შენახულია.';
+    } catch (e) { $('pvNote').textContent = 'ვერ შეინახა (ინტერნეტი?). ეკრანზე ცვლილება დარჩება გვერდის განახლებამდე.'; }
+    $('pvSave').disabled = false;
+  }
   function openSettings() { $('pinPanel').hidden = true; $('galleryPanel').hidden = true; $('settings').hidden = false; listCams(); agentStatus(); }
   function closePin() { $('pinPanel').hidden = true; $('setPin').value = ''; $('setPinErr').hidden = true; }
   $('gear').addEventListener('click', () => {
@@ -681,6 +710,10 @@
   fsState();
   $('flushNow').addEventListener('click', flush);
   $('reloadPage').addEventListener('click', () => location.reload());
+  ['pvOn', 'pvW', 'pvX', 'pvY'].forEach(id => $(id).addEventListener('input', pvLive));
+  $('pvSave').addEventListener('click', pvSave);
+  $('pvReset').addEventListener('click', () => { pvForm(pv); applyPreview(pv); $('pvNote').textContent = 'დაბრუნდა შენახულ მნიშვნელობებზე.'; });
+  pvForm(pv); applyPreview(pv);
   $('cam').addEventListener('change', e => { store.set('pb_cam', e.target.value); startCam(e.target.value); });
   document.addEventListener('contextmenu', e => e.preventDefault());
   (async () => {

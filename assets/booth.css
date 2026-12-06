@@ -151,3 +151,7 @@ button.danger{background:var(--danger);color:#fff;border-color:rgba(255,255,255,
 .copy-pick .stepper button{width:48px;height:48px;padding:0;border-radius:50%;font-size:24px;line-height:1;box-shadow:none}
 .copy-pick .stepper button:disabled{opacity:.35}
 .copy-pick b{min-width:30px;text-align:center;font-size:24px;font-weight:600}
+#stage{overflow:hidden}
+.pv-body input[type=range]{width:100%;accent-color:var(--acc)}
+.pv-body label b{font-weight:600}
+.pv-body input[type=range]:disabled{opacity:.4}
