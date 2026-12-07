@@ -58,12 +58,6 @@ admin_header('ფოტოები - ' . $ev['name']);
   </div>
   <div class="form-actions"><button class="btn danger" type="submit">მონიშნულის წაშლა</button></div>
 </form>
-<?php if ($total > $per): ?>
-<div class="pager">
-  <?php if ($page > 1): ?><a class="btn ghost small" href="?id=<?= (int)$ev['id'] ?>&amp;page=<?= $page - 1 ?>">← წინა</a><?php endif; ?>
-  <span>გვერდი <?= $page ?> / <?= (int)ceil($total / $per) ?></span>
-  <?php if ($page * $per < $total): ?><a class="btn ghost small" href="?id=<?= (int)$ev['id'] ?>&amp;page=<?= $page + 1 ?>">შემდეგი →</a><?php endif; ?>
-</div>
-<?php endif; ?>
+<?= pager_html($page, (int)ceil($total / $per), fn(int $n): string => '?id=' . (int)$ev['id'] . ($n > 1 ? '&page=' . $n : '')) ?>
 <?php endif; ?>
 <?php admin_footer();

@@ -66,12 +66,7 @@ if ($allowed) {
     <a href="<?= e(guest_url($p['code'])) ?>"><img loading="lazy" src="<?= e(base_url($p['thumb_path'] ?: $p['file_path'])) ?>" alt=""></a>
     <?php endforeach; ?>
   </div>
-  <?php if ($total > $per): ?>
-  <div class="pager">
-    <?php if ($page > 1): ?><a class="btn ghost" href="?e=<?= e(urlencode($slug)) ?>&amp;page=<?= $page - 1 ?>">← წინა</a><?php endif; ?>
-    <?php if ($page * $per < $total): ?><a class="btn ghost" href="?e=<?= e(urlencode($slug)) ?>&amp;page=<?= $page + 1 ?>">შემდეგი →</a><?php endif; ?>
-  </div>
-  <?php endif; ?>
+  <?= pager_html($page, (int)ceil($total / $per), fn(int $n): string => '?e=' . urlencode($slug) . ($n > 1 ? '&page=' . $n : '')) ?>
 </main>
 <?php endif; ?>
 </body>

@@ -80,3 +80,8 @@ td.links .btn{margin:2px 0}
 .design-cols .col-right{align-items:start}
 .design-cols .mt{margin-top:4px}
 @media (max-width:900px){.design-cols{grid-template-columns:1fr}}
+.pager{flex-wrap:wrap;gap:8px;align-items:center}
+.pg-num{display:inline-grid;place-items:center;min-width:42px;height:42px;padding:0 10px;border-radius:999px;font-weight:600;color:var(--ink);text-decoration:none;background:rgba(255,255,255,.45);border:1.5px solid var(--glass-line);transition:background .2s}
+.pg-num:hover{background:#fff}
+.pg-cur{background:var(--acc);color:#fff;border-color:var(--acc)}
+.pg-gap{padding:0 2px;color:var(--muted)}

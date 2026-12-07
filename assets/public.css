@@ -28,3 +28,8 @@ h1{font-size:clamp(22px,4vw,34px);font-weight:600;margin:0}
 .card .btn{width:100%;justify-content:center}
 .err{color:#fff;background:var(--danger);border-radius:14px;padding:8px 14px}
 .pager{display:flex;gap:10px;justify-content:center;margin-top:24px}
+.pager{flex-wrap:wrap;gap:8px;align-items:center}
+.pg-num{display:inline-grid;place-items:center;min-width:42px;height:42px;padding:0 10px;border-radius:999px;font-weight:600;color:var(--ink);text-decoration:none;background:rgba(255,255,255,.45);border:1.5px solid var(--glass-line);transition:background .2s}
+.pg-num:hover{background:#fff}
+.pg-cur{background:var(--acc);color:#fff;border-color:var(--acc)}
+.pg-gap{padding:0 2px;color:var(--muted)}

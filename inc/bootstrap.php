@@ -269,3 +269,37 @@ function make_thumb(string $srcAbs, string $dstAbs, int $maxW = 420): bool
     imagedestroy($dst);
     return $ok;
 }
+// Page numbers with links: at most 10 numbers, first and last always shown, "..." for gaps.
+// $url gets a page number and returns its link.
+function pager_html(int $page, int $pages, callable $url): string
+{
+    if ($pages < 2) {
+        return '';
+    }
+    $page = max(1, min($pages, $page));
+    if ($pages <= 10) {
+        $nums = range(1, $pages);
+    } elseif ($page <= 6) {
+        $nums = [...range(1, 8), $pages];
+    } elseif ($page >= $pages - 5) {
+        $nums = [1, ...range($pages - 7, $pages)];
+    } else {
+        $nums = [1, ...range($page - 3, $page + 3), $pages];
+    }
+    $out = '<nav class="pager" aria-label="გვერდები">';
+    if ($page > 1) {
+        $out .= '<a class="btn ghost small pg-nav" href="' . e($url($page - 1)) . '">← წინა</a>';
+    }
+    $prev = 0;
+    foreach ($nums as $n) {
+        if ($n - $prev > 1) {
+            $out .= '<span class="pg-gap">…</span>';
+        }
+        $out .= $n === $page ? '<span class="pg-num pg-cur" aria-current="page">' . $n . '</span>' : '<a class="pg-num" href="' . e($url($n)) . '">' . $n . '</a>';
+        $prev = $n;
+    }
+    if ($page < $pages) {
+        $out .= '<a class="btn ghost small pg-nav" href="' . e($url($page + 1)) . '">შემდეგი →</a>';
+    }
+    return $out . '</nav>';
+}
