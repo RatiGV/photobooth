@@ -284,6 +284,7 @@
     const m = lerp(P(13), P(14), 0.35), w = mw * (0.5 + 0.45 * s), across = { x: -F.down.y, y: F.down.x };
     const L = CH * 1.4, step = Math.max(6, w * 0.08), sw = w / RAINBOW.length;
     ctx.save();
+    let outL = null, outR = null; // outer edges of the whole rainbow, for the shading below
     for (let k = 0; k < RAINBOW.length; k++) {
       const left = [], right = [];
       for (let d = 0; d <= L; d += step) {
@@ -293,13 +294,18 @@
         left.push(add(base, across, (-w / 2 + k * sw) * spread));
         right.push(add(base, across, (-w / 2 + (k + 1) * sw) * spread + 0.8));
       }
+      if (k === 0) outL = left.slice();
+      if (k === RAINBOW.length - 1) outR = right.slice();
       ctx.fillStyle = RAINBOW[k];
       ctx.fill(pathOf(left.concat(right.reverse()), true));
     }
+    // shading only inside the rainbow (it used to darken the face and clothes next to it)
+    ctx.clip(pathOf(outL.concat(outR.reverse()), true));
     ctx.globalCompositeOperation = 'soft-light';
     const sh = ctx.createLinearGradient(add(m, across, -w / 2).x, add(m, across, -w / 2).y, add(m, across, w / 2).x, add(m, across, w / 2).y);
-    sh.addColorStop(0, 'rgba(0,0,0,.35)'); sh.addColorStop(0.45, 'rgba(255,255,255,.55)'); sh.addColorStop(1, 'rgba(0,0,0,.35)');
+    sh.addColorStop(0, 'rgba(0,0,0,.12)'); sh.addColorStop(0.45, 'rgba(255,255,255,.5)'); sh.addColorStop(1, 'rgba(0,0,0,.12)');
     ctx.fillStyle = sh; ctx.fill(pathOf([add(m, across, -w), add(m, across, w), add(add(m, across, w * 1.5), F.down, L), add(add(m, across, -w * 1.5), F.down, L)], true));
+    ctx.restore(); ctx.save();
     ctx.globalCompositeOperation = 'source-over';
     for (let i = 0; i < 7; i++) {
       const ph = ((t * 0.00025 + i / 7) % 1), d = ph * Math.min(L, F.H * 2.2);
