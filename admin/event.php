@@ -297,19 +297,28 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
         <small>X და Y = % ეკრანის სიგანიდან/სიმაღლიდან (ზედა მარცხენა კუთხე). სიგანე = % ეკრანის სიგანიდან, 100-ზე მეტი = გადიდებული (zoom). სიმაღლე ავტომატურად ერგება კამერის 16:9 პროპორციას. იგივეს შეცვლა შეიძლება ბუთზეც: ⚙ პარამეტრები → კამერის გადახედვა.</small>
       </div>
       <div>
-        <label>გადახედვა (Pixel Slate ეკრანი, 3:2)</label>
+        <label id="livePreviewLabel">გადახედვა (Pixel Slate ეკრანი, ჰორიზონტალური 3:2)</label>
         <canvas id="livePreview" width="480" height="320" class="single-preview" data-bg="<?= e(file_url($data['start_bg_file'] ?? null) ?? '') ?>"></canvas>
       </div>
     </div>
     <script>
     (function () {
       var cv = document.getElementById('livePreview'), x = cv.getContext('2d'), bg = null, W = cv.width, H = cv.height;
+      // "fill the screen" is previewed on the Pixel Slate standing vertically (2:3), "whole image" horizontally (3:2)
+      function shape() {
+        var portrait = document.getElementById('start_bg_fit').value === 'cover';
+        W = portrait ? 320 : 480; H = portrait ? 480 : 320;
+        if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+        cv.style.maxWidth = portrait ? '320px' : '';
+        document.getElementById('livePreviewLabel').textContent = 'გადახედვა (Pixel Slate ეკრანი, ' + (portrait ? 'ვერტიკალური 2:3' : 'ჰორიზონტალური 3:2') + ')';
+      }
       function val(id) { return parseFloat(String(document.getElementById(id).value).replace(',', '.')) || 0; }
       var edge = '#fff';
       // colour of the image's top-left pixel fills the empty edges when the whole image is shown (same as on the booth)
       function edgeColor(img) { try { var c = document.createElement('canvas'); c.width = c.height = 1; var g = c.getContext('2d'); g.drawImage(img, 0, 0, 1, 1, 0, 0, 1, 1); var d = g.getImageData(0, 0, 1, 1).data; return d[3] < 20 ? '#fff' : 'rgb(' + d[0] + ',' + d[1] + ',' + d[2] + ')'; } catch (e) { return '#fff'; } }
       function load(src) { if (!src) { bg = null; draw(); return; } var i = new Image(); i.onload = function () { bg = i; edge = edgeColor(i); draw(); }; i.src = src; }
       function draw() {
+        shape();
         x.fillStyle = '#f3eff6'; x.fillRect(0, 0, W, H);
         var on = document.getElementById('preview_custom').checked, bx, by, bw, bh;
         if (on) { bw = val('preview_w') / 100 * W; bh = bw * 9 / 16; bx = val('preview_x') / 100 * W; by = val('preview_y') / 100 * H; }
