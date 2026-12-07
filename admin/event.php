@@ -296,7 +296,7 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
       </div>
       <div>
         <label id="livePreviewLabel">გადახედვა (Pixel Slate ეკრანი, ჰორიზონტალური 3:2)</label>
-        <canvas id="livePreview" width="480" height="320" class="single-preview" data-bg="<?= e(file_url($data['start_bg_file'] ?? null) ?? '') ?>"></canvas>
+        <canvas id="livePreview" width="960" height="640" class="single-preview" data-bg="<?= e(file_url($data['start_bg_file'] ?? null) ?? '') ?>"></canvas>
       </div>
     </div>
     <script>
@@ -305,9 +305,9 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
       // "fill the screen" is previewed on the Pixel Slate standing vertically (2:3), "whole image" horizontally (3:2)
       function shape() {
         var portrait = document.getElementById('start_bg_fit').value === 'cover';
-        W = portrait ? 320 : 480; H = portrait ? 480 : 320;
+        W = portrait ? 640 : 960; H = portrait ? 960 : 640; // drawn at double size for a sharp, bigger preview
         if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-        cv.style.maxWidth = portrait ? '320px' : '';
+        cv.style.maxWidth = 'none'; cv.style.width = portrait ? 'min(100%, 560px)' : '100%';
         document.getElementById('livePreviewLabel').textContent = 'გადახედვა (Pixel Slate ეკრანი, ' + (portrait ? 'ვერტიკალური 2:3' : 'ჰორიზონტალური 3:2') + ')';
       }
       function val(id) { return parseFloat(String(document.getElementById(id).value).replace(',', '.')) || 0; }
@@ -324,13 +324,13 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
         document.getElementById('preview_h_info').textContent = 'ავტომატურად: ' + (bh / H * 100).toFixed(1) + '% ეკრანის სიმაღლიდან';
         ['preview_x', 'preview_y', 'preview_w'].forEach(function (id) { document.getElementById(id).disabled = !on; });
         x.fillStyle = '#8f98ad'; x.fillRect(bx, by, bw, bh);
-        x.fillStyle = '#fff'; x.font = '600 16px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('კამერა', bx + bw / 2, by + bh / 2);
+        x.fillStyle = '#fff'; x.font = '600 30px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('კამერა', bx + bw / 2, by + bh / 2);
         if (bg) {
           var fit = document.getElementById('start_bg_fit').value, s = (fit === 'cover' ? Math.max : Math.min)(W / bg.width, H / bg.height), w = bg.width * s, h = bg.height * s, bx0 = (W - w) / 2, by0 = (H - h) / 2;
           if (fit !== 'cover') { x.fillStyle = edge; x.fillRect(0, 0, W, by0 + 1); x.fillRect(0, by0 + h - 1, W, H); x.fillRect(0, 0, bx0 + 1, H); x.fillRect(bx0 + w - 1, 0, W, H); }
           x.drawImage(bg, bx0, by0, w, h);
         }
-        x.setLineDash([6, 4]); x.strokeStyle = '#e0475b'; x.lineWidth = 2; x.strokeRect(bx, by, bw, bh); x.setLineDash([]);
+        x.setLineDash([12, 8]); x.strokeStyle = '#e0475b'; x.lineWidth = 4; x.strokeRect(bx, by, bw, bh); x.setLineDash([]);
       }
       ['preview_x', 'preview_y', 'preview_w', 'preview_custom', 'start_bg_fit'].forEach(function (id) { var el = document.getElementById(id); el.addEventListener('input', draw); el.addEventListener('change', draw); });
       document.getElementById('start_bg_file').addEventListener('change', function (e) { var f = e.target.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { load(r.result); }; r.readAsDataURL(f); });
