@@ -9,15 +9,38 @@
   // Robot half-face texture (assets/fx/terminator.png, 414x900): its midline (skin edge) and outer contour, top to chin.
   const TEX_MID = [[115, 0], [60, 80], [42, 200], [38, 330], [45, 450], [70, 540], [58, 650], [48, 780], [55, 895]];
   const TEX_EDGE = [[115, 0], [250, 8], [330, 60], [360, 130], [375, 220], [378, 300], [385, 370], [390, 440], [380, 510], [355, 570], [330, 640], [310, 700], [270, 760], [220, 810], [160, 860], [100, 890], [55, 895]];
-  const S = { lm: null, ready: false, loading: null, tracks: [], scan: 0, tiles: null, tw: 0, cv: null, tex: null, tmp: null };
+  const S = { frame: null, worker: null, wait: {}, reqId: 0, busy: false, last: [], lm: null, ready: false, loading: null, tracks: [], scan: 0, tiles: null, tw: 0, cv: null, tex: null, tmp: null };
   function loadImage(src) { return new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }); }
+  // Model in a background worker (smooth screen); if that can't start, the same model runs on the page as before.
+  function startWorker(base, model, fxBase) {
+    return new Promise((resolve, reject) => {
+      let w;
+      try { w = new Worker(fxBase + '../fx-worker.js'); } catch (e) { reject(e); return; }
+      const fail = err => { clearTimeout(to); try { w.terminate(); } catch (e) {} reject(err); };
+      const to = setTimeout(() => fail(new Error('worker timeout')), 30000);
+      w.onerror = ev => fail(new Error(ev.message || 'worker error'));
+      w.onmessage = ev => {
+        const m = ev.data;
+        if (m.type === 'ready') {
+          clearTimeout(to);
+          w.onerror = null;
+          w.onmessage = e2 => { const r = e2.data; if (r.type === 'result' && S.wait[r.id]) { S.wait[r.id](r.out); delete S.wait[r.id]; } };
+          resolve(w);
+        } else if (m.type === 'error') fail(new Error(m.error));
+      };
+      w.postMessage({ type: 'init', base: new URL(base, location.href).href, model: new URL(model, location.href).href });
+    });
+  }
   function load(base, model, fxBase) {
     if (S.loading) return S.loading;
     S.loading = (async () => {
-      const mp = await import(base + 'vision_bundle.js');
-      const files = await mp.FilesetResolver.forVisionTasks(base + 'wasm');
-      const opts = d => ({ baseOptions: { modelAssetPath: model, delegate: d }, runningMode: 'IMAGE', numFaces: 3, minFaceDetectionConfidence: 0.45, minFacePresenceConfidence: 0.45 });
-      try { S.lm = await mp.FaceLandmarker.createFromOptions(files, opts('GPU')); } catch (e) { S.lm = await mp.FaceLandmarker.createFromOptions(files, opts('CPU')); }
+      try { S.worker = await startWorker(base, model, fxBase); } catch (e) {
+        console.warn('Face tracking worker unavailable, running on the page', e);
+        const mp = await import(base + 'vision_bundle.js');
+        const files = await mp.FilesetResolver.forVisionTasks(base + 'wasm');
+        const opts = d => ({ baseOptions: { modelAssetPath: model, delegate: d }, runningMode: 'IMAGE', numFaces: 3, minFaceDetectionConfidence: 0.45, minFacePresenceConfidence: 0.45 });
+        try { S.lm = await mp.FaceLandmarker.createFromOptions(files, opts('GPU')); } catch (e2) { S.lm = await mp.FaceLandmarker.createFromOptions(files, opts('CPU')); }
+      }
       S.cv = document.createElement('canvas'); S.cv.width = S.cv.height = 256;
       S.tmp = document.createElement('canvas');
       S.tex = await loadImage(fxBase + 'terminator.png');
@@ -46,29 +69,71 @@
     for (const p of lm) { if (p.x < x0) x0 = p.x; if (p.y < y0) y0 = p.y; if (p.x > x1) x1 = p.x; if (p.y > y1) y1 = p.y; }
     return { cx: (x0 + x1) / 2 * VW, cy: (y0 + y1) / 2 * VH, s: Math.max((x1 - x0) * VW, (y1 - y0) * VH) };
   }
-  function detect(video) {
-    if (!S.ready || !video.videoWidth) return [];
+  function prep(video) {
     const VW = video.videoWidth, VH = video.videoHeight;
-    if (S.tw !== VW * 10000 + VH) { S.tiles = tilesFor(VW, VH); S.tw = VW * 10000 + VH; S.tracks = []; }
-    const kept = [];
-    for (const t of S.tracks) {
+    if (S.tw !== VW * 10000 + VH) { S.tiles = tilesFor(VW, VH); S.tw = VW * 10000 + VH; S.tracks = []; S.last = []; }
+    // crop around every known face, plus (when scanning) the next tile of the frame to find new faces
+    const rects = S.tracks.map(t => {
       const b = t.box, s = Math.min(Math.max(VW, VH), b.s * 2.1);
-      const r = { x: Math.max(0, Math.min(VW - s, b.cx - s / 2)), y: Math.max(0, Math.min(VH - s, b.cy - s / 2)), w: Math.min(s, VW), h: Math.min(s, VH) };
+      return { x: Math.max(0, Math.min(VW - s, b.cx - s / 2)), y: Math.max(0, Math.min(VH - s, b.cy - s / 2)), w: Math.min(s, VW), h: Math.min(s, VH) };
+    });
+    return { VW, VH, rects };
+  }
+  const wantScan = opts => !(opts && opts.scan === false && S.tracks.length);
+  // trackRes[i] = faces found in the crop of S.tracks[i]; tileRes = faces found in the scanned tile
+  function apply(VW, VH, trackRes, tileRes) {
+    const kept = [];
+    S.tracks.forEach((t, i) => {
+      const b = t.box;
       let best = null, bd = Infinity;
-      for (const lm of runCrop(video, r)) { const nb = boxOf(lm, VW, VH), d = Math.hypot(nb.cx - b.cx, nb.cy - b.cy); if (d < bd) { bd = d; best = lm; } }
+      for (const lm of trackRes[i] || []) { const nb = boxOf(lm, VW, VH), d = Math.hypot(nb.cx - b.cx, nb.cy - b.cy); if (d < bd) { bd = d; best = lm; } }
       if (best && bd < b.s * 0.8) {
-        t.lm = t.lm ? best.map((p, i) => ({ x: t.lm[i].x * 0.35 + p.x * 0.65, y: t.lm[i].y * 0.35 + p.y * 0.65 })) : best;
+        t.lm = t.lm ? best.map((p, k) => ({ x: t.lm[k].x * 0.35 + p.x * 0.65, y: t.lm[k].y * 0.35 + p.y * 0.65 })) : best;
         t.box = boxOf(t.lm, VW, VH); t.miss = 0;
       } else t.miss++;
       if (t.miss <= 4) kept.push(t);
-    }
+    });
     S.tracks = kept;
-    const tile = S.tiles[S.scan++ % S.tiles.length];
-    for (const lm of runCrop(video, tile)) {
+    for (const lm of tileRes || []) {
       const nb = boxOf(lm, VW, VH);
       if (S.tracks.length < 8 && !S.tracks.some(t => Math.hypot(t.box.cx - nb.cx, t.box.cy - nb.cy) < Math.max(t.box.s, nb.s) * 0.6)) S.tracks.push({ lm, box: nb, miss: 0 });
     }
-    return S.tracks.filter(t => t.miss === 0).map(t => t.lm);
+    return (S.last = S.tracks.filter(t => t.miss === 0).map(t => t.lm));
+  }
+  // Synchronous: with the worker it returns the latest tracked faces; without it, runs the model right here.
+  // opts.scan = false skips looking for new faces this call (known faces are still followed).
+  function detect(video, opts) {
+    if (!S.ready || !video.videoWidth) return [];
+    if (S.worker) return S.last;
+    const { VW, VH, rects } = prep(video);
+    const trackRes = rects.map(r => runCrop(video, r));
+    const tileRes = wantScan(opts) ? runCrop(video, S.tiles[S.scan++ % S.tiles.length]) : [];
+    return apply(VW, VH, trackRes, tileRes);
+  }
+  // Asynchronous: sends the crops to the worker; the screen keeps drawing meanwhile. One request at a time.
+  async function track(video, opts) {
+    if (!S.ready || !video.videoWidth) return S.last;
+    if (!S.worker) return detect(video, opts);
+    if (S.busy) return S.last;
+    S.busy = true;
+    try {
+      const { VW, VH, rects } = prep(video), tw = S.tw;
+      const all = wantScan(opts) ? rects.concat([S.tiles[S.scan++ % S.tiles.length]]) : rects.slice();
+      const bms = await Promise.all(all.map(r => { const k = 256 / Math.max(r.w, r.h); return createImageBitmap(video, r.x, r.y, r.w, r.h, { resizeWidth: Math.max(1, Math.round(r.w * k)), resizeHeight: Math.max(1, Math.round(r.h * k)), resizeQuality: 'medium' }); }));
+      const id = ++S.reqId;
+      const out = await new Promise(res => { S.wait[id] = res; S.worker.postMessage({ type: 'detect', id, bitmaps: bms }, bms); setTimeout(() => { if (S.wait[id]) { delete S.wait[id]; res(null); } }, 4000); });
+      if (!out || tw !== S.tw) return S.last;
+      const res = out.map((faces, i) => faces.map(a => { const r = all[i], pts = new Array(a.length / 2); for (let k = 0; k < pts.length; k++) pts[k] = { x: (r.x + a[k * 2] * r.w) / VW, y: (r.y + a[k * 2 + 1] * r.h) / VH }; return pts; }));
+      return apply(VW, VH, res.slice(0, rects.length), all.length > rects.length ? res[rects.length] : []);
+    } catch (e) { return S.last; } finally { S.busy = false; }
+  }
+  // Before a photo: get fresh faces; if nobody is tracked yet, scan the whole frame tile by tile.
+  async function fresh(video) {
+    if (!S.ready || !video.videoWidth) return [];
+    while (S.busy) await new Promise(r => setTimeout(r, 10));
+    let f = await track(video);
+    for (let i = 1; !f.length && S.tiles && i < S.tiles.length; i++) f = await track(video);
+    return f;
   }
   function warm(video) { if (!S.ready || !video.videoWidth) return; detect(video); const n = (S.tiles || []).length; for (let i = 1; i < n; i++) detect(video); }
   /* ---------- geometry ---------- */
@@ -122,7 +187,7 @@
   }
   // Magnifying "bulge" warp of the camera frame around c: ellipse radii rx, ry, rotated by rot, strength a (0..0.6).
   function bulge(ctx, drawFrame, c, rx, ry, rot, a) {
-    const N = 5, M = 16, cos = Math.cos(rot), sin = Math.sin(rot);
+    const N = 4, M = 12, cos = Math.cos(rot), sin = Math.sin(rot);
     const pt = (r, th, srcSide) => {
       const rr = srcSide ? r - a * r * (1 - r) * (1 - r) : r;
       const ex = Math.cos(th) * rx * rr, ey = Math.sin(th) * ry * rr;
@@ -265,15 +330,17 @@
     return out;
   }
   const NEON_LUT = lut([[0, '#030112'], [0.3, '#120842'], [0.5, '#2a1f9e'], [0.66, '#6a26d0'], [0.8, '#d23cc8'], [0.92, '#ff6fc4'], [1, '#b8f6ff']]);
-  function lumaOf(d, n) { const L = new Float32Array(n); for (let i = 0, p = 0; i < n; i++, p += 4) L[i] = d[p] * 0.3 + d[p + 1] * 0.59 + d[p + 2] * 0.11; return L; }
+  const BUF = {};
+  const buf = (k, T, n) => (BUF[k] && BUF[k].length === n ? BUF[k] : (BUF[k] = new T(n)));
+  function lumaOf(d, n) { const L = buf('L', Float32Array, n); for (let i = 0, p = 0; i < n; i++, p += 4) L[i] = d[p] * 0.3 + d[p + 1] * 0.59 + d[p + 2] * 0.11; return L; }
   function neonFrame(ctx, W, H, t) {
     const img = ctx.getImageData(0, 0, W, H), d = img.data, n = W * H, L = lumaOf(d, n);
-    const edge = new ImageData(W, H), e = edge.data;
+    const e = buf('E', Uint8ClampedArray, n * 4); e.fill(0); const edge = new ImageData(e, W, H);
     for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
       const i = y * W + x, p = i * 4;
       const gx = L[i - W + 1] + 2 * L[i + 1] + L[i + W + 1] - L[i - W - 1] - 2 * L[i - 1] - L[i + W - 1];
       const gy = L[i + W - 1] + 2 * L[i + W] + L[i + W + 1] - L[i - W - 1] - 2 * L[i - W] - L[i - W + 1];
-      const m = Math.min(255, Math.hypot(gx, gy) * 0.9), k = Math.min(255, Math.round(L[i] * 0.95)) * 3;
+      const m = Math.min(255, (Math.abs(gx) + Math.abs(gy)) * 0.65), k = Math.min(255, Math.round(L[i] * 0.95)) * 3;
       d[p] = NEON_LUT[k] * 0.85 + d[p] * 0.15; d[p + 1] = NEON_LUT[k + 1] * 0.85 + d[p + 1] * 0.15; d[p + 2] = NEON_LUT[k + 2] * 0.85 + d[p + 2] * 0.15;
       if (m > 40) { const cyan = Math.abs(gx) > Math.abs(gy); e[p] = cyan ? 40 : 255; e[p + 1] = cyan ? 220 : 60; e[p + 2] = cyan ? 255 : 200; e[p + 3] = Math.min(255, (m - 40) * 2); }
     }
@@ -292,7 +359,7 @@
   function cartoonFrame(ctx, W, H) {
     const img = ctx.getImageData(0, 0, W, H), d = img.data, n = W * H, L = lumaOf(d, n);
     const q = v => Math.min(255, Math.round(v / 42) * 42 + 14); // 7 levels per channel, slightly lifted
-    const out = new Uint8ClampedArray(d.length);
+    const out = buf('O', Uint8ClampedArray, d.length); out.fill(0);
     const th = 120, thick = 0;
     for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
       const i = y * W + x, p = i * 4;
@@ -310,15 +377,19 @@
   // Draws the video crop (sx,sy,sw,sh) into ctx at W x H with effect `fx` on all faces.
   function render(ctx, video, faces, crop, W, H, t, fx) {
     const { sx, sy, sw, sh } = crop, VW = video.videoWidth, VH = video.videoHeight, kx = W / sw, ky = H / sh;
+    // one copy of the camera frame at output size; the warps (many small triangles) read from it instead of the video
+    const fr = S.frame || (S.frame = document.createElement('canvas'));
+    if (fr.width !== W || fr.height !== H) { fr.width = W; fr.height = H; }
+    fr.getContext('2d').drawImage(video, sx, sy, sw, sh, 0, 0, W, H);
     const drawFrame = (c, b) => {
       const x = Math.max(0, b.x), y = Math.max(0, b.y), w = Math.min(W, b.x + b.w) - x, h = Math.min(H, b.y + b.h) - y;
-      if (w > 0 && h > 0) c.drawImage(video, sx + x / kx, sy + y / ky, w / kx, h / ky, x, y, w, h);
+      if (w > 0 && h > 0) c.drawImage(fr, x, y, w, h, x, y, w, h);
     };
     const map = p => ({ x: (p.x * VW - sx) * kx, y: (p.y * VH - sy) * ky });
     const Fs = (NEEDS_FACES[fx] ? faces : []).filter(lm => lm && lm.length >= 478).map(lm => buildFace(lm, map));
     ctx.save();
     ctx.filter = fx === 'cartoon' ? 'blur(' + Math.max(1.5, W / 380) + 'px) saturate(1.7) contrast(1.05) brightness(1.15)' : fx === 'cyborg' ? 'contrast(1.08) saturate(.92)' : fx === 'neon' ? 'contrast(1.2)' : 'none';
-    ctx.drawImage(video, sx, sy, sw, sh, 0, 0, W, H);
+    ctx.drawImage(fr, 0, 0);
     ctx.restore();
     if (fx === 'cyborg') for (const F of Fs) cyborgFace(ctx, F, t);
     else if (fx === 'rainbow') for (const F of Fs) rainbowFace(ctx, F, t, drawFrame, H);
@@ -329,5 +400,5 @@
       cartoonFrame(ctx, W, H); }
     else if (fx === 'neon') { neonFrame(ctx, W, H, t); for (const F of Fs) neonFace(ctx, F, t); }
   }
-  window.PBFx = { load, detect, warm, render, get ready() { return S.ready; } };
+  window.PBFx = { load, detect, track, fresh, warm, render, get ready() { return S.ready; }, get inWorker() { return !!S.worker; } };
 })();

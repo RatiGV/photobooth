@@ -148,7 +148,7 @@
     if (C.mirrorOutput) { x.translate(w, 0); x.scale(-1, 1); }
     if (isFx(filter) && cyOn()) {
       const P = window.PBFx; let faces = P.detect(v);
-      if (!faces.length) { P.warm(v); faces = P.detect(v); }
+      if (!faces.length && !P.inWorker) { P.warm(v); faces = P.detect(v); }
       P.render(x, v, faces, { sx: (vw - sw) / 2, sy: (vh - sh) / 2, sw, sh }, w, h, performance.now(), filter);
       return c;
     }
@@ -221,6 +221,7 @@
       for (let k = 0; k < N; k++) {
         hint(N > 1 ? 'ფოტო ' + (k + 1) + ' / ' + N : '');
         await countdown(C.countdown);
+        if (isFx(filter) && cyOn()) await window.PBFx.fresh(v); // face effects: latest face positions for the photo
         // 1-photo layout: landscape shot sized to the (rotated) photo area
         shots.push(single ? grab(C.single.slot.h, C.single.slot.w) : grab(SW, SH));
         await flashFx();
@@ -269,6 +270,7 @@
     try {
       hint('GIF - იმოძრავე!');
       await countdown(C.countdown);
+      if (isFx(filter) && cyOn()) await window.PBFx.fresh(v);
       hint('● REC');
       const frames = [], shots = [];
       // With a 1-photo design (background/overlay, or the GIF's own overlay) the GIF uses that frame, landscape, at half size.
@@ -560,25 +562,48 @@
   const PIXEL_FX = ['neon', 'cartoon']; // per-pixel effects run the preview at a lower resolution
   const FX_NOTE = { rainbow: 'გააღე პირი და ცისარტყელა წამოვა! 🌈' };
   const cyOn = () => !!(window.PBFx && window.PBFx.ready);
-  let cyRaf = 0, cyN = 0, cyFaces = [];
+  // Live preview: draws only when the camera delivers a new frame, finds faces about 10 times a second,
+  // and lowers the preview resolution by itself if the device can't keep up (the photo itself stays full size).
+  let cyRaf = 0, cyVf = 0, cyFaces = [], cyLastDet = 0, cyDetN = 0, cyQ = 1, cyMs = 0, cyAdj = 0;
+  const cyNext = () => {
+    if (v.requestVideoFrameCallback) cyVf = v.requestVideoFrameCallback(() => { cyVf = 0; cyLoop(); });
+    else cyRaf = requestAnimationFrame(cyLoop);
+  };
   function cyLoop() {
     cyRaf = 0;
-    if (!isFx(filter) || !cyOn()) return;
+    if (!isFx(filter) || !cyOn() || $('cy').hidden) return;
     const cv = $('cy');
     if (v.videoWidth && $('result').hidden && $('busy').hidden) {
-      const k = Math.min(1, (PIXEL_FX.includes(filter) ? 800 : 1280) / v.videoWidth), W = Math.round(v.videoWidth * k), H = Math.round(v.videoHeight * k);
+      const t0 = performance.now();
+      const base = PIXEL_FX.includes(filter) ? 560 : 960; // per-pixel effects (cyberpunk, cartoon) are heavier
+      const k = Math.min(1, base * cyQ / v.videoWidth), W = Math.round(v.videoWidth * k), H = Math.round(v.videoHeight * k);
       if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-      // face tracking on every other frame keeps the preview smooth; drawing still runs every frame
-      if (cyN++ % 2 === 0) cyFaces = window.PBFx.detect(v);
-      window.PBFx.render(cv.getContext('2d', { willReadFrequently: PIXEL_FX.includes(filter) }), v, cyFaces, { sx: 0, sy: 0, sw: v.videoWidth, sh: v.videoHeight }, W, H, performance.now(), filter);
+      // face tracking runs in the background worker (or, without it, here at most ~10 times a second)
+      if (t0 - cyLastDet > (window.PBFx.inWorker ? 30 : 90)) {
+        cyLastDet = t0;
+        const o = { scan: cyDetN++ % 3 === 0 || !cyFaces.length }; // look for new faces on every 3rd run when someone is tracked
+        if (window.PBFx.inWorker) window.PBFx.track(v, o).then(f => { cyFaces = f; });
+        else cyFaces = window.PBFx.detect(v, o);
+      }
+      window.PBFx.render(cv.getContext('2d', { willReadFrequently: PIXEL_FX.includes(filter) }), v, cyFaces, { sx: 0, sy: 0, sw: v.videoWidth, sh: v.videoHeight }, W, H, t0, filter);
+      const ms = performance.now() - t0;
+      cyMs = cyMs ? cyMs * 0.85 + ms * 0.15 : ms;
+      if (t0 - cyAdj > 1000) {
+        cyAdj = t0;
+        if (cyMs > 40) cyQ = Math.max(0.5, cyQ * 0.85);
+        else if (cyMs < 20) cyQ = Math.min(1, cyQ * 1.08);
+      }
     }
-    cyRaf = requestAnimationFrame(cyLoop);
+    cyNext();
   }
   function cyPreview(on) {
     $('cy').hidden = !on;
     v.style.opacity = on ? '0' : '';
-    if (on && !cyRaf) cyRaf = requestAnimationFrame(cyLoop);
-    if (!on && cyRaf) { cancelAnimationFrame(cyRaf); cyRaf = 0; }
+    if (on && !cyRaf && !cyVf) cyNext();
+    if (!on) {
+      if (cyRaf) { cancelAnimationFrame(cyRaf); cyRaf = 0; }
+      if (cyVf && v.cancelVideoFrameCallback) { v.cancelVideoFrameCallback(cyVf); cyVf = 0; }
+    }
   }
   function cyPrepare() {
     if (!window.PBFx || !C.filters.some(f => isFx(f.key))) return;
