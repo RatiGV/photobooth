@@ -21,6 +21,6 @@ document.addEventListener('change', e => {
   }
   if (!img) { img = document.createElement('img'); img.className = 'preview'; img.alt = ''; inp.before(img); }
   const r = new FileReader();
-  r.onload = () => { img.src = r.result; img.classList.add('preview-new'); img.title = 'ახალი ფაილი, შეინახება „შენახვის" შემდეგ'; };
+  r.onload = () => { img.src = r.result; };
   r.readAsDataURL(f);
 });
