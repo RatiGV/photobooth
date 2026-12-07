@@ -19,7 +19,7 @@ document.addEventListener('change', e => {
     if (el.tagName === 'LABEL' && el.htmlFor) break;
     if (el.matches('img.preview')) img = el;
   }
-  if (!img) { img = document.createElement('img'); img.className = 'preview'; img.alt = ''; inp.before(img); }
+  if (!img) { img = document.createElement('img'); img.className = inp.dataset.big ? 'preview big' : 'preview'; img.alt = ''; inp.before(img); }
   const r = new FileReader();
   r.onload = () => { img.src = r.result; img.classList.remove('preview-new'); void img.offsetWidth; img.classList.add('preview-new'); };
   r.readAsDataURL(f);

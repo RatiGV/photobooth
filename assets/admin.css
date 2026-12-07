@@ -87,3 +87,5 @@ td.links .btn{margin:2px 0}
 .pg-gap{padding:0 2px;color:var(--muted)}
 .preview-new{animation:pvFlash 2s ease-out}
 @keyframes pvFlash{from{border-color:var(--acc)}to{border-color:#fff}}
+.big-preview .preview{max-width:min(100%,420px);max-height:600px;width:auto;height:auto}
+.preview.big{max-width:100%;width:340px;max-height:none;height:auto}

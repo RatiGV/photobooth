@@ -209,11 +209,11 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
         </div>
         <div><label for="footer_text">ქვედა წარწერა</label><input id="footer_text" name="footer_text" value="<?= e($data['footer_text']) ?>"></div>
       </div>
-      <div class="grid2 col-right">
-        <div>
+      <div class="col-right">
+        <div class="big-preview">
           <label for="overlay_file">ზედა ფენა (overlay): PNG გამჭვირვალე ადგილებით, 1051×1500 px</label>
-          <?php if (!empty($data['overlay_file'])): ?><img class="preview" src="<?= e(file_url($data['overlay_file'])) ?>" alt=""><label class="check"><input type="checkbox" name="remove_overlay_file"> წაშლა</label><?php endif; ?>
-          <input id="overlay_file" name="overlay_file" type="file" accept="image/png,image/webp">
+          <?php if (!empty($data['overlay_file'])): ?><img class="preview big" src="<?= e(file_url($data['overlay_file'])) ?>" alt=""><label class="check"><input type="checkbox" name="remove_overlay_file"> წაშლა</label><?php endif; ?>
+          <input id="overlay_file" name="overlay_file" data-big="1" type="file" accept="image/png,image/webp">
           <small>იდება მთელ სურათზე, ფოტოების ზემოთ (ჩარჩოები, სტიკერები, დეკორაცია). ფოტოების ადგილას დატოვე გამჭვირვალე.</small>
         </div>
       </div>
