@@ -339,28 +339,6 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
     </script>
   </section>
   <section class="card">
-    <h2>დრო და ათვლა (წამებში)</h2>
-    <div class="grid4">
-      <div><label for="countdown_seconds">ათვლა ფოტომდე</label><input id="countdown_seconds" name="countdown_seconds" type="number" min="1" max="10" value="<?= (int)$data['countdown_seconds'] ?>"></div>
-      <div><label for="between_seconds">პაუზა ფოტოებს შორის</label><input id="between_seconds" name="between_seconds" type="number" min="0" max="10" value="<?= (int)$data['between_seconds'] ?>"></div>
-      <div><label for="after_print_seconds">დაბრუნება ბეჭდვის შემდეგ</label><input id="after_print_seconds" name="after_print_seconds" type="number" min="1" max="60" value="<?= (int)$data['after_print_seconds'] ?>"></div>
-      <div><label for="idle_seconds">დაბრუნება უმოქმედობისას</label><input id="idle_seconds" name="idle_seconds" type="number" min="5" max="255" value="<?= (int)$data['idle_seconds'] ?>"></div>
-    </div>
-  </section>
-  <section class="card">
-    <h2>ფილტრები</h2>
-    <div class="checks">
-      <?php foreach ($filters as $k => [$label]): ?><label class="check"><input type="checkbox" name="filters[]" value="<?= e($k) ?>"<?= $chk(in_array($k, $enabled, true)) ?>> <?= e($label) ?></label><?php endforeach; ?>
-    </div>
-    <div class="grid2">
-      <div><label for="brightness">ფოტოს სიკაშკაშე (%)</label><input id="brightness" name="brightness" type="number" min="-50" max="100" step="5" value="<?= (int)$data['brightness'] ?>"></div>
-      <div><label for="gif_brightness">ბუმერანგის (GIF) სიკაშკაშე (%)</label><input id="gif_brightness" name="gif_brightness" type="number" min="-50" max="100" step="5" value="<?= (int)$data['gif_brightness'] ?>"></div>
-    </div>
-    <small>0 = ორიგინალი, 20 = +20% უფრო ნათელი, უარყოფითი = უფრო მუქი. ეხება ფოტოს/ბეჭდვას ან ბუმერანგს და ეკრანზე გამოსახულებას ათვლის დროს, ყველა ფილტრთან ერთად.</small>
-    <label for="default_filter">ნაგულისხმევი ფილტრი</label>
-    <select id="default_filter" name="default_filter"><?php foreach ($filters as $k => [$label]): ?><option value="<?= e($k) ?>"<?= $data['default_filter'] === $k ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select>
-  </section>
-  <section class="card">
     <h2>ბუმერანგი (GIF)</h2>
     <label class="check"><input type="checkbox" name="boomerang_enabled"<?= $chk($data['boomerang_enabled']) ?>> ჩართული</label>
     <label for="boomerang_frames">კადრების რაოდენობა (8-30, მეტი = გრძელი და მძიმე GIF)</label>
@@ -386,6 +364,28 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
       </div>
     </div>
     <script>pbSlotPreview('gif', 'gifPreview', 'gif_overlay_file');</script>
+  </section>
+  <section class="card">
+    <h2>დრო და ათვლა (წამებში)</h2>
+    <div class="grid4">
+      <div><label for="countdown_seconds">ათვლა ფოტომდე</label><input id="countdown_seconds" name="countdown_seconds" type="number" min="1" max="10" value="<?= (int)$data['countdown_seconds'] ?>"></div>
+      <div><label for="between_seconds">პაუზა ფოტოებს შორის</label><input id="between_seconds" name="between_seconds" type="number" min="0" max="10" value="<?= (int)$data['between_seconds'] ?>"></div>
+      <div><label for="after_print_seconds">დაბრუნება ბეჭდვის შემდეგ</label><input id="after_print_seconds" name="after_print_seconds" type="number" min="1" max="60" value="<?= (int)$data['after_print_seconds'] ?>"></div>
+      <div><label for="idle_seconds">დაბრუნება უმოქმედობისას</label><input id="idle_seconds" name="idle_seconds" type="number" min="5" max="255" value="<?= (int)$data['idle_seconds'] ?>"></div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>ფილტრები</h2>
+    <div class="checks">
+      <?php foreach ($filters as $k => [$label]): ?><label class="check"><input type="checkbox" name="filters[]" value="<?= e($k) ?>"<?= $chk(in_array($k, $enabled, true)) ?>> <?= e($label) ?></label><?php endforeach; ?>
+    </div>
+    <div class="grid2">
+      <div><label for="brightness">ფოტოს სიკაშკაშე (%)</label><input id="brightness" name="brightness" type="number" min="-50" max="100" step="5" value="<?= (int)$data['brightness'] ?>"></div>
+      <div><label for="gif_brightness">ბუმერანგის (GIF) სიკაშკაშე (%)</label><input id="gif_brightness" name="gif_brightness" type="number" min="-50" max="100" step="5" value="<?= (int)$data['gif_brightness'] ?>"></div>
+    </div>
+    <small>0 = ორიგინალი, 20 = +20% უფრო ნათელი, უარყოფითი = უფრო მუქი. ეხება ფოტოს/ბეჭდვას ან ბუმერანგს და ეკრანზე გამოსახულებას ათვლის დროს, ყველა ფილტრთან ერთად.</small>
+    <label for="default_filter">ნაგულისხმევი ფილტრი</label>
+    <select id="default_filter" name="default_filter"><?php foreach ($filters as $k => [$label]): ?><option value="<?= e($k) ?>"<?= $data['default_filter'] === $k ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select>
   </section>
   <section class="card">
     <h2>ბეჭდვა და შენახვა</h2>
