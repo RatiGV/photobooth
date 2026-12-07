@@ -33,3 +33,10 @@ h1{font-size:clamp(22px,4vw,34px);font-weight:600;margin:0}
 .pg-num:hover{background:#fff}
 .pg-cur{background:var(--acc);color:#fff;border-color:var(--acc)}
 .pg-gap{padding:0 2px;color:var(--muted)}
+.seg{display:flex;gap:8px;margin:0 0 22px;padding:6px;border-radius:999px;width:max-content;max-width:100%;background:var(--glass);border:2px solid var(--glass-line);box-shadow:var(--glass-shadow)}
+.seg-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:999px;font-weight:600;color:var(--ink);text-decoration:none;white-space:nowrap}
+.seg-btn span{font-weight:500;font-size:.85em;color:var(--muted)}
+.seg-btn.on{background:var(--acc);color:#fff}
+.seg-btn.on span{color:rgba(255,255,255,.85)}
+.grid.gifs{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.grid.gifs a{aspect-ratio:750/526}
