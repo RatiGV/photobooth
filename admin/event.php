@@ -216,12 +216,6 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
           <input id="overlay_file" name="overlay_file" type="file" accept="image/png,image/webp">
           <small>იდება მთელ სურათზე, ფოტოების ზემოთ (ჩარჩოები, სტიკერები, დეკორაცია). ფოტოების ადგილას დატოვე გამჭვირვალე.</small>
         </div>
-        <div>
-          <label for="start_bg_file">საწყისი ეკრანის ფონი (სურვილისამებრ, ჰორიზონტალური)</label>
-          <?php if ($data['start_bg_file']): ?><img class="preview" src="<?= e(file_url($data['start_bg_file'])) ?>" alt=""><label class="check"><input type="checkbox" name="remove_start_bg_file"> წაშლა</label><?php endif; ?>
-          <input id="start_bg_file" name="start_bg_file" type="file" accept="image/jpeg,image/png,image/webp">
-          <small>ცარიელზე საწყის ეკრანზე ჩანს კამერის ცოცხალი გამოსახულება.</small>
-        </div>
       </div>
     </div>
   </section>
@@ -282,7 +276,11 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
     <p class="muted">რა ზომით და სად ჩანს კამერა საწყის ეკრანზე და ათვლის დროს. საწყისი ეკრანის ფონი (თუ ატვირთულია) კამერის თავზე დევს, ამიტომ კამერა შეგიძლია მის გამჭვირვალე „ფანჯარაში" მოათავსო. ფოტოზე და ბეჭდვაზე არ მოქმედებს.</p>
     <div class="grid2">
       <div>
-        <label for="start_bg_fit">საწყისი ეკრანის ფონი</label>
+        <label for="start_bg_file">საწყისი ეკრანის ფონი (სურვილისამებრ, PNG ან JPG; კამერის ადგილას გამჭვირვალე)</label>
+        <?php if ($data['start_bg_file']): ?><img class="preview" src="<?= e(file_url($data['start_bg_file'])) ?>" alt=""><label class="check"><input type="checkbox" name="remove_start_bg_file"> წაშლა</label><?php endif; ?>
+        <input id="start_bg_file" name="start_bg_file" type="file" accept="image/jpeg,image/png,image/webp">
+        <small>ცარიელზე საწყის ეკრანზე ჩანს მხოლოდ კამერის ცოცხალი გამოსახულება.</small>
+        <label for="start_bg_fit">ფონის ჩვენება</label>
         <select id="start_bg_fit" name="start_bg_fit">
           <option value="contain"<?= ($data['start_bg_fit'] ?? 'contain') === 'contain' ? ' selected' : '' ?>>მთლიანად ჩანს (კიდეები ივსება ფონის ფერით)</option>
           <option value="cover"<?= ($data['start_bg_fit'] ?? 'contain') === 'cover' ? ' selected' : '' ?>>ავსებს ეკრანს (კიდეები შეიძლება მოიჭრას)</option>
