@@ -113,7 +113,7 @@ header('Cache-Control: no-cache');
 <div id="stage">
   <video id="v" autoplay playsinline muted></video>
   <canvas id="cy" hidden></canvas>
-  <?php if ($startBg): ?><div id="liveFrame" aria-hidden="true" style="background-image:url('<?= e($startBg) ?>')"></div><?php endif; ?>
+  <?php if ($startBg): ?><div id="liveFrame" aria-hidden="true" class="fit-<?= ($ev['start_bg_fit'] ?? 'contain') === 'cover' ? 'cover' : 'contain' ?>" style="background-image:url('<?= e($startBg) ?>')" data-src="<?= e($startBg) ?>"></div><?php endif; ?>
   <div id="count" aria-live="assertive"></div>
   <div id="flash"></div>
   <div id="hint"></div>

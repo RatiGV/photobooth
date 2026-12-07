@@ -714,6 +714,31 @@
   $('pvSave').addEventListener('click', pvSave);
   $('pvReset').addEventListener('click', () => { pvForm(pv); applyPreview(pv); $('pvNote').textContent = 'დაბრუნდა შენახულ მნიშვნელობებზე.'; });
   pvForm(pv); applyPreview(pv);
+  // whole start background shown: pad the image to the screen shape and fill only the empty edges
+  // with its top-left pixel colour (the transparent camera window stays see-through)
+  (function () {
+    const lf = $('liveFrame'); if (!lf || !lf.classList.contains('fit-contain')) return;
+    const img = new Image();
+    const build = () => {
+      try {
+        const iw = img.naturalWidth, ih = img.naturalHeight, ar = innerWidth / innerHeight;
+        const W = Math.round(Math.max(iw, ih * ar)), H = Math.round(Math.max(ih, iw / ar));
+        const c = document.createElement('canvas'); c.width = W; c.height = H;
+        const g = c.getContext('2d'), ox = Math.round((W - iw) / 2), oy = Math.round((H - ih) / 2);
+        g.drawImage(img, 0, 0, 1, 1, 0, 0, 1, 1);
+        const d = g.getImageData(0, 0, 1, 1).data; g.clearRect(0, 0, 1, 1);
+        if (d[3] > 20) {
+          g.fillStyle = 'rgb(' + d[0] + ',' + d[1] + ',' + d[2] + ')';
+          g.fillRect(0, 0, W, oy + 1); g.fillRect(0, oy + ih - 1, W, H); g.fillRect(0, 0, ox + 1, H); g.fillRect(ox + iw - 1, 0, W, H);
+        }
+        g.drawImage(img, ox, oy);
+        lf.style.backgroundImage = 'url(' + c.toDataURL('image/png') + ')'; // data: URL, the site's CSP blocks blob:
+      } catch (e) { /* keep the plain image */ }
+    };
+    let t = 0;
+    img.onload = () => { build(); addEventListener('resize', () => { clearTimeout(t); t = setTimeout(build, 300); }); };
+    img.src = lf.dataset.src;
+  })();
   $('cam').addEventListener('change', e => { store.set('pb_cam', e.target.value); startCam(e.target.value); });
   document.addEventListener('contextmenu', e => e.preventDefault());
   (async () => {

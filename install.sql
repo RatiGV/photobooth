@@ -21,6 +21,7 @@ CREATE TABLE pb_events (
   background_file VARCHAR(255) NULL,
   logo_file VARCHAR(255) NULL,
   start_bg_file VARCHAR(255) NULL,
+  start_bg_fit ENUM('contain','cover') NOT NULL DEFAULT 'contain',
   overlay_file VARCHAR(255) NULL,
   photo_count TINYINT UNSIGNED NOT NULL DEFAULT 2,
   single_background_file VARCHAR(255) NULL,

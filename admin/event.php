@@ -8,7 +8,7 @@ if ($id && !$ev) {
     exit('Event not found');
 }
 $filters = pb_filters();
-$defaults = ['name' => '', 'slug' => '', 'start_text' => 'დააჭირე ღილაკს და გაიღიმე!', 'footer_text' => 'Graduation 2026', 'footer_color' => '#ffffff', 'countdown_seconds' => 3, 'between_seconds' => 2, 'after_print_seconds' => 5, 'idle_seconds' => 30, 'print_copies' => 1, 'print_mode' => 'browser', 'epson_email' => '', 'agent_url' => 'http://localhost:9180', 'agent_token' => '', 'print_quality' => 'high', 'filters' => implode(',', array_keys($filters)), 'default_filter' => 'none', 'brightness' => 20, 'gif_brightness' => 20, 'boomerang_enabled' => 1, 'boomerang_frames' => 16, 'mirror_output' => 0, 'mirror_preview' => 1, 'preview_custom' => 0, 'preview_x' => 0, 'preview_y' => 0, 'preview_w' => 100, 'photo_frame' => 1, 'photo_scale' => 100, 'save_to_device' => 1, 'is_active' => 1, 'background_file' => null, 'logo_file' => null, 'start_bg_file' => null, 'overlay_file' => null, 'photo_count' => 2, 'single_background_file' => null, 'single_overlay_file' => null, 'single_slot_x' => 350, 'single_slot_y' => 330, 'single_slot_w' => 460, 'single_slot_h' => 850, 'gif_slot_x' => 350, 'gif_slot_y' => 330, 'gif_slot_w' => 460, 'gif_slot_h' => 818, 'gif_overlay_file' => null, 'gallery_password_hash' => null, 'booth_pin_hash' => null, 'settings_pin_enabled' => 0, 'settings_pin_hash' => null];
+$defaults = ['name' => '', 'slug' => '', 'start_text' => 'დააჭირე ღილაკს და გაიღიმე!', 'footer_text' => 'Graduation 2026', 'footer_color' => '#ffffff', 'countdown_seconds' => 3, 'between_seconds' => 2, 'after_print_seconds' => 5, 'idle_seconds' => 30, 'print_copies' => 1, 'print_mode' => 'browser', 'epson_email' => '', 'agent_url' => 'http://localhost:9180', 'agent_token' => '', 'print_quality' => 'high', 'filters' => implode(',', array_keys($filters)), 'default_filter' => 'none', 'brightness' => 20, 'gif_brightness' => 20, 'boomerang_enabled' => 1, 'boomerang_frames' => 16, 'mirror_output' => 0, 'mirror_preview' => 1, 'preview_custom' => 0, 'preview_x' => 0, 'preview_y' => 0, 'preview_w' => 100, 'photo_frame' => 1, 'photo_scale' => 100, 'save_to_device' => 1, 'is_active' => 1, 'background_file' => null, 'logo_file' => null, 'start_bg_file' => null, 'start_bg_fit' => 'contain', 'overlay_file' => null, 'photo_count' => 2, 'single_background_file' => null, 'single_overlay_file' => null, 'single_slot_x' => 350, 'single_slot_y' => 330, 'single_slot_w' => 460, 'single_slot_h' => 850, 'gif_slot_x' => 350, 'gif_slot_y' => 330, 'gif_slot_w' => 460, 'gif_slot_h' => 818, 'gif_overlay_file' => null, 'gallery_password_hash' => null, 'booth_pin_hash' => null, 'settings_pin_enabled' => 0, 'settings_pin_hash' => null];
 $data = $ev ?: $defaults;
 $error = '';
 $clamp = fn($v, int $min, int $max): int => max($min, min($max, (int)$v));
@@ -45,6 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'mirror_output' => isset($_POST['mirror_output']) ? 1 : 0,
         'mirror_preview' => isset($_POST['mirror_preview']) ? 1 : 0,
         // camera preview on the start screen: X/Y = % of the screen, width = % of the screen width
+        'start_bg_fit' => ($_POST['start_bg_fit'] ?? '') === 'cover' ? 'cover' : 'contain',
         'preview_custom' => isset($_POST['preview_custom']) ? 1 : 0,
         'preview_x' => round(max(-100, min(100, (float)str_replace(',', '.', (string)($_POST['preview_x'] ?? 0)))), 1),
         'preview_y' => round(max(-100, min(100, (float)str_replace(',', '.', (string)($_POST['preview_y'] ?? 0)))), 1),
@@ -281,6 +282,11 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
     <p class="muted">რა ზომით და სად ჩანს კამერა საწყის ეკრანზე და ათვლის დროს. საწყისი ეკრანის ფონი (თუ ატვირთულია) კამერის თავზე დევს, ამიტომ კამერა შეგიძლია მის გამჭვირვალე „ფანჯარაში" მოათავსო. ფოტოზე და ბეჭდვაზე არ მოქმედებს.</p>
     <div class="grid2">
       <div>
+        <label for="start_bg_fit">საწყისი ეკრანის ფონი</label>
+        <select id="start_bg_fit" name="start_bg_fit">
+          <option value="contain"<?= ($data['start_bg_fit'] ?? 'contain') === 'contain' ? ' selected' : '' ?>>მთლიანად ჩანს (კიდეები ივსება ფონის ფერით)</option>
+          <option value="cover"<?= ($data['start_bg_fit'] ?? 'contain') === 'cover' ? ' selected' : '' ?>>ავსებს ეკრანს (კიდეები შეიძლება მოიჭრას)</option>
+        </select>
         <label class="check"><input type="checkbox" id="preview_custom" name="preview_custom"<?= $chk($data['preview_custom'] ?? 0) ?>> ზომა და ადგილი ხელით (გამორთულზე კამერა მთელ ეკრანს ავსებს)</label>
         <div class="grid4 slot-fields">
           <div><label for="preview_x">X (მარცხნიდან, %)</label><input id="preview_x" name="preview_x" type="number" min="-100" max="100" step="0.5" value="<?= e((string)(float)($data['preview_x'] ?? 0)) ?>"></div>
@@ -299,7 +305,10 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
     (function () {
       var cv = document.getElementById('livePreview'), x = cv.getContext('2d'), bg = null, W = cv.width, H = cv.height;
       function val(id) { return parseFloat(String(document.getElementById(id).value).replace(',', '.')) || 0; }
-      function load(src) { if (!src) { bg = null; draw(); return; } var i = new Image(); i.onload = function () { bg = i; draw(); }; i.src = src; }
+      var edge = '#fff';
+      // colour of the image's top-left pixel fills the empty edges when the whole image is shown (same as on the booth)
+      function edgeColor(img) { try { var c = document.createElement('canvas'); c.width = c.height = 1; var g = c.getContext('2d'); g.drawImage(img, 0, 0, 1, 1, 0, 0, 1, 1); var d = g.getImageData(0, 0, 1, 1).data; return d[3] < 20 ? '#fff' : 'rgb(' + d[0] + ',' + d[1] + ',' + d[2] + ')'; } catch (e) { return '#fff'; } }
+      function load(src) { if (!src) { bg = null; draw(); return; } var i = new Image(); i.onload = function () { bg = i; edge = edgeColor(i); draw(); }; i.src = src; }
       function draw() {
         x.fillStyle = '#f3eff6'; x.fillRect(0, 0, W, H);
         var on = document.getElementById('preview_custom').checked, bx, by, bw, bh;
@@ -309,10 +318,14 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
         ['preview_x', 'preview_y', 'preview_w'].forEach(function (id) { document.getElementById(id).disabled = !on; });
         x.fillStyle = '#8f98ad'; x.fillRect(bx, by, bw, bh);
         x.fillStyle = '#fff'; x.font = '600 16px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('კამერა', bx + bw / 2, by + bh / 2);
-        if (bg) { var s = Math.max(W / bg.width, H / bg.height), w = bg.width * s, h = bg.height * s; x.drawImage(bg, (W - w) / 2, (H - h) / 2, w, h); }
+        if (bg) {
+          var fit = document.getElementById('start_bg_fit').value, s = (fit === 'cover' ? Math.max : Math.min)(W / bg.width, H / bg.height), w = bg.width * s, h = bg.height * s, bx0 = (W - w) / 2, by0 = (H - h) / 2;
+          if (fit !== 'cover') { x.fillStyle = edge; x.fillRect(0, 0, W, by0 + 1); x.fillRect(0, by0 + h - 1, W, H); x.fillRect(0, 0, bx0 + 1, H); x.fillRect(bx0 + w - 1, 0, W, H); }
+          x.drawImage(bg, bx0, by0, w, h);
+        }
         x.setLineDash([6, 4]); x.strokeStyle = '#e0475b'; x.lineWidth = 2; x.strokeRect(bx, by, bw, bh); x.setLineDash([]);
       }
-      ['preview_x', 'preview_y', 'preview_w', 'preview_custom'].forEach(function (id) { var el = document.getElementById(id); el.addEventListener('input', draw); el.addEventListener('change', draw); });
+      ['preview_x', 'preview_y', 'preview_w', 'preview_custom', 'start_bg_fit'].forEach(function (id) { var el = document.getElementById(id); el.addEventListener('input', draw); el.addEventListener('change', draw); });
       document.getElementById('start_bg_file').addEventListener('change', function (e) { var f = e.target.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { load(r.result); }; r.readAsDataURL(f); });
       load(cv.dataset.bg); draw();
     })();
