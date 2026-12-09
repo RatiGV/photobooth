@@ -134,12 +134,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pdo->prepare('UPDATE pb_events SET settings_pin_salt = ?, settings_pin_hash = ? WHERE id = ?')->execute([$salt, hash('sha256', $salt . $settingsPin), $eventId]);
             }
             $old = $ev ?: [];
-            foreach (['background_file' => 'background', 'logo_file' => 'logo', 'start_bg_file' => 'start', 'overlay_file' => 'overlay', 'single_background_file' => 'single-bg', 'single_overlay_file' => 'single-overlay', 'gif_overlay_file' => 'gif-overlay'] as $col => $name) {
+            $tplPick = (array)($_POST['tpl'] ?? []);
+            $libAdd = $pdo->prepare('INSERT INTO pb_event_assets (event_id, field, file_path, name) VALUES (?, ?, ?, ?)');
+            $libDel = $pdo->prepare('DELETE FROM pb_event_assets WHERE event_id = ? AND field = ? AND file_path = ?');
+            foreach (asset_fields() as $col => $name) {
+                $active = $old[$col] ?? null;
                 $new = save_event_asset($col, $eventId, $name);
-                $remove = isset($_POST['remove_' . $col]);
-                if ($new !== null || $remove) {
-                    delete_rel_file($old[$col] ?? null);
-                    $pdo->prepare("UPDATE pb_events SET $col = ? WHERE id = ?")->execute([$new, $eventId]);
+                if ($new !== null || isset($_POST['remove_' . $col])) {
+                    // upload replaces the active image (as before); "remove" deletes it
+                    if ($active) {
+                        delete_rel_file($active);
+                        $libDel->execute([$eventId, $col, $active]);
+                    }
+                    $active = null;
+                    if ($new !== null) {
+                        $libAdd->execute([$eventId, $col, $new[0], asset_label($new[1])]);
+                        $active = $new[0];
+                    }
+                } elseif (isset($tplPick[$col])) {
+                    // dropdown: another saved template becomes active, or none
+                    $pick = (string)$tplPick[$col];
+                    if ($pick === 'none') {
+                        $active = null;
+                    } elseif (ctype_digit($pick)) {
+                        $st = $pdo->prepare('SELECT file_path FROM pb_event_assets WHERE id = ? AND event_id = ? AND field = ?');
+                        $st->execute([(int)$pick, $eventId, $col]);
+                        $active = $st->fetchColumn() ?: $active;
+                    }
+                }
+                // "add image": more templates in the list, the active one stays
+                foreach (save_event_asset_multi('add_' . $col, $eventId, $name, $col) as [$rel, $orig]) {
+                    $libAdd->execute([$eventId, $col, $rel, asset_label($orig)]);
+                }
+                if ($active !== ($old[$col] ?? null)) {
+                    $pdo->prepare("UPDATE pb_events SET $col = ? WHERE id = ?")->execute([$active, $eventId]);
                 }
             }
             $pdo->commit();
@@ -154,6 +182,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 $enabled = explode(',', (string)$data['filters']);
+$lib = event_asset_library($ev ? array_merge($ev, array_intersect_key($data, asset_fields())) : null);
+$picker = fn(string $col, string $accept): string => asset_picker($col, $data[$col] ?? null, $lib[$col] ?? [], $accept);
 $chk = fn($v) => $v ? ' checked' : '';
 admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება');
 ?>
@@ -197,6 +227,7 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
           <label for="background_file">ფონი (Graduation ვიზუალი), იდეალური ზომა 1051×1500 px</label>
           <?php if ($data['background_file']): ?><img class="preview" src="<?= e(file_url($data['background_file'])) ?>" alt=""><label class="check"><input type="checkbox" name="remove_background_file"> წაშლა</label><?php endif; ?>
           <input id="background_file" name="background_file" type="file" accept="image/jpeg,image/png,image/webp">
+          <?= $picker('background_file', 'image/jpeg,image/png,image/webp') ?>
           <small>ფოტოები დაიდება ამ ფონზე. <a href="<?= e(base_url('admin/template.php' . ($ev ? '?id=' . $ev['id'] : ''))) ?>">⬇ ჩამოტვირთე შაბლონი</a> (1051×1500, ფოტოების ზუსტი ადგილებით) და ფონი ამის მიხედვით დააპროექტე.</small>
           <label class="check"><input type="checkbox" name="photo_frame"<?= $chk($data['photo_frame'] ?? 1) ?>> თეთრი ჩარჩო ფოტოების გარშემო</label>
           <label for="photo_scale">ფოტოების ზომა (%): 100 = სრული ზომა, ნაკლები = პატარა, ადგილზე დარჩება</label>
@@ -206,6 +237,7 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
           <label for="logo_file">ლოგო (PNG, გამჭვირვალე ფონით)</label>
           <?php if ($data['logo_file']): ?><img class="preview logo" src="<?= e(file_url($data['logo_file'])) ?>" alt=""><label class="check"><input type="checkbox" name="remove_logo_file"> წაშლა</label><?php endif; ?>
           <input id="logo_file" name="logo_file" type="file" accept="image/png,image/webp,image/jpeg">
+          <?= $picker('logo_file', 'image/png,image/webp,image/jpeg') ?>
         </div>
         <div><label for="footer_text">ქვედა წარწერა</label><input id="footer_text" name="footer_text" value="<?= e($data['footer_text']) ?>"></div>
       </div>
@@ -214,6 +246,7 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
           <label for="overlay_file">ზედა ფენა (overlay): PNG გამჭვირვალე ადგილებით, 1051×1500 px</label>
           <?php if (!empty($data['overlay_file'])): ?><img class="preview big" src="<?= e(file_url($data['overlay_file'])) ?>" alt=""><label class="check"><input type="checkbox" name="remove_overlay_file"> წაშლა</label><?php endif; ?>
           <input id="overlay_file" name="overlay_file" data-big="1" type="file" accept="image/png,image/webp">
+          <?= $picker('overlay_file', 'image/png,image/webp') ?>
           <small>იდება მთელ სურათზე, ფოტოების ზემოთ (ჩარჩოები, სტიკერები, დეკორაცია). ფოტოების ადგილას დატოვე გამჭვირვალე.</small>
         </div>
       </div>
@@ -227,9 +260,11 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
         <label for="single_background_file">ფონი (სურვილისამებრ, ვერტიკალური 1051×1500)</label>
         <?php if (!empty($data['single_background_file'])): ?><img class="preview" src="<?= e(file_url($data['single_background_file'])) ?>" alt=""><label class="check"><input type="checkbox" name="remove_single_background_file"> წაშლა</label><?php endif; ?>
         <input id="single_background_file" name="single_background_file" type="file" accept="image/jpeg,image/png,image/webp">
+        <?= $picker('single_background_file', 'image/jpeg,image/png,image/webp') ?>
         <label for="single_overlay_file">ზედა ფენა (overlay): ვერტიკალური PNG 1051×1500, ფანჯარა გამჭვირვალე</label>
         <?php if (!empty($data['single_overlay_file'])): ?><img class="preview" src="<?= e(file_url($data['single_overlay_file'])) ?>" alt=""><label class="check"><input type="checkbox" name="remove_single_overlay_file"> წაშლა</label><?php endif; ?>
         <input id="single_overlay_file" name="single_overlay_file" type="file" accept="image/png,image/webp">
+        <?= $picker('single_overlay_file', 'image/png,image/webp') ?>
         <label>ფოტოს ადგილი ვერტიკალურ ფურცელზე (px)</label>
         <div class="grid4 slot-fields">
           <div><label for="single_slot_x">X (მარცხნიდან)</label><input id="single_slot_x" name="single_slot_x" type="number" min="0" max="1000" value="<?= (int)$data['single_slot_x'] ?>"></div>
@@ -264,6 +299,7 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
       }
       [p + '_slot_x', p + '_slot_y', p + '_slot_w'].forEach(function (id) { document.getElementById(id).addEventListener('input', draw); });
       [['single_background_file', 'bg'], [overlayInput || 'single_overlay_file', 'overlay']].forEach(function (p) {
+        document.getElementById(p[0]).addEventListener('pb:asset', function (e) { load(p[1], e.detail); });
         document.getElementById(p[0]).addEventListener('change', function (e) { var f = e.target.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { load(p[1], r.result); }; r.readAsDataURL(f); });
       });
       load('bg', cv.dataset.bg); load('overlay', cv.dataset.overlay); draw();
@@ -279,6 +315,7 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
         <label for="start_bg_file">საწყისი ეკრანის ფონი (სურვილისამებრ, PNG ან JPG; კამერის ადგილას გამჭვირვალე)</label>
         <?php if ($data['start_bg_file']): ?><img class="preview" src="<?= e(file_url($data['start_bg_file'])) ?>" alt=""><label class="check"><input type="checkbox" name="remove_start_bg_file"> წაშლა</label><?php endif; ?>
         <input id="start_bg_file" name="start_bg_file" type="file" accept="image/jpeg,image/png,image/webp">
+        <?= $picker('start_bg_file', 'image/jpeg,image/png,image/webp') ?>
         <small>ცარიელზე საწყის ეკრანზე ჩანს მხოლოდ კამერის ცოცხალი გამოსახულება.</small>
         <label for="start_bg_fit">ფონის ჩვენება</label>
         <select id="start_bg_fit" name="start_bg_fit">
@@ -333,6 +370,7 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
         x.setLineDash([12, 8]); x.strokeStyle = '#e0475b'; x.lineWidth = 4; x.strokeRect(bx, by, bw, bh); x.setLineDash([]);
       }
       ['preview_x', 'preview_y', 'preview_w', 'preview_custom', 'start_bg_fit'].forEach(function (id) { var el = document.getElementById(id); el.addEventListener('input', draw); el.addEventListener('change', draw); });
+      document.getElementById('start_bg_file').addEventListener('pb:asset', function (e) { load(e.detail); });
       document.getElementById('start_bg_file').addEventListener('change', function (e) { var f = e.target.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { load(r.result); }; r.readAsDataURL(f); });
       load(cv.dataset.bg); draw();
     })();
@@ -348,6 +386,7 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
         <label for="gif_overlay_file">GIF-ის ზედა ფენა (overlay): ვერტიკალური 1051×1500, ფანჯარა გამჭვირვალე. შეიძლება ანიმირებული PNG ან GIF</label>
         <?php if (!empty($data['gif_overlay_file'])): ?><img class="preview" src="<?= e(file_url($data['gif_overlay_file'])) ?>" alt=""><label class="check"><input type="checkbox" name="remove_gif_overlay_file"> წაშლა</label><?php endif; ?>
         <input id="gif_overlay_file" name="gif_overlay_file" type="file" accept="image/png,image/gif,image/webp">
+        <?= $picker('gif_overlay_file', 'image/png,image/gif,image/webp') ?>
         <small>ცარიელზე GIF იყენებს „ბეჭდვის დიზაინი: 1 ფოტო"-ს overlay-ს. ანიმირებული ფაილის კადრები GIF-ში ითამაშებს.</small>
         <label>ფოტოს ადგილი GIF-ში (ფონი იგივეა, რაც „ბეჭდვის დიზაინი: 1 ფოტო"-ში)</label>
         <div class="grid4 slot-fields">

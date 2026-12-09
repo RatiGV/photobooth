@@ -11,7 +11,7 @@ document.addEventListener('click', e => {
 // data: URL, not blob: - the site's Content-Security-Policy allows img-src data: only.
 document.addEventListener('change', e => {
   const inp = e.target;
-  if (!(inp instanceof HTMLInputElement) || inp.type !== 'file' || !/image/.test(inp.accept || '')) return;
+  if (!(inp instanceof HTMLInputElement) || inp.type !== 'file' || !/image/.test(inp.accept || '') || inp.closest('.tpl-add')) return;
   const f = inp.files && inp.files[0];
   if (!f) return;
   let img = null;
@@ -33,10 +33,49 @@ document.addEventListener('change', e => {
     if (!(t instanceof HTMLInputElement || t instanceof HTMLSelectElement)) return;
     const card = t.closest('.card');
     const list = card ? [...card.querySelectorAll('canvas.single-preview')] : [];
-    (also[t.id] || []).forEach(id => { const c = document.getElementById(id); if (c && !list.includes(c)) list.push(c); });
+    (also[t.dataset.for || t.id] || []).forEach(id => { const c = document.getElementById(id); if (c && !list.includes(c)) list.push(c); });
     // file fields redraw their canvas only after the file is read, so wait a moment for those
     setTimeout(() => list.forEach(flash), t.type === 'file' ? 150 : 0);
   };
   document.addEventListener('input', onEdit);
   document.addEventListener('change', e => { if (e.target.type === 'file' || e.target.type === 'checkbox' || e.target.tagName === 'SELECT') onEdit(e); });
 })();
+
+// Image templates: the dropdown chooses the active image (preview updates at once, saved with "შენახვა");
+// "add image" only adds files to the list.
+const pbPreviewImg = inp => {
+  for (let el = inp.previousElementSibling; el; el = el.previousElementSibling) {
+    if (el.tagName === 'LABEL' && el.htmlFor) break;
+    if (el.matches('img.preview')) return el;
+  }
+  return null;
+};
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.matches && t.matches('select.tpl-select')) {
+    const inp = document.getElementById(t.dataset.for), url = t.selectedOptions[0] ? t.selectedOptions[0].dataset.url || '' : '';
+    if (!inp) return;
+    let img = pbPreviewImg(inp);
+    if (url) {
+      if (!img) { img = document.createElement('img'); img.className = inp.dataset.big ? 'preview big' : 'preview'; img.alt = ''; inp.before(img); }
+      img.hidden = false; img.src = url;
+      img.classList.remove('preview-new'); void img.offsetWidth; img.classList.add('preview-new');
+    } else if (img) img.hidden = true;
+    inp.dispatchEvent(new CustomEvent('pb:asset', { detail: url }));
+  } else if (t.matches && t.matches('.tpl-add input[type=file]')) {
+    const note = t.closest('.tpl-row').nextElementSibling, n = t.files.length;
+    if (note && note.classList.contains('tpl-note')) {
+      note.dataset.orig = note.dataset.orig || note.textContent;
+      note.textContent = n ? '＋ ' + n + ' სურათი დაემატება შენახვისას: ' + [...t.files].map(f => f.name).join(', ') : note.dataset.orig;
+    }
+  } else if (t.matches && t.matches('input[type=file]') && !t.closest('.tpl-add')) {
+    // a new main upload replaces the active image: show that in the dropdown
+    const sel = document.getElementById('tpl_' + t.id);
+    if (sel && t.files.length) {
+      let o = sel.querySelector('option[value="new"]');
+      if (!o) { o = document.createElement('option'); o.value = 'new'; sel.appendChild(o); }
+      o.textContent = 'ახალი: ' + t.files[0].name + ' (შეინახება)'; o.dataset.url = '';
+      sel.value = 'new';
+    }
+  }
+});
