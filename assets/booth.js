@@ -503,13 +503,38 @@
       return true;
     } catch (e) { console.warn('Print helper unreachable', e); return false; }
   }
+  // Print helper status + printer dropdown: "auto" uses the printer that is plugged in by USB.
+  function showAgent(j) {
+    const el = $('agentStatus'), sel = $('printerSel'), list = j.printers || [];
+    el.textContent = j.ready ? '🟢 პრინტერი მზადაა (' + j.printer + ')' : '🟠 დამხმარე მუშაობს, მაგრამ პრინტერი არ არის მზად: ' + (j.detail || j.printer);
+    if (!list.length) { $('printerPick').hidden = true; return; }
+    const mark = p => p.connected === true ? ' ✅ შეერთებულია' : p.connected === false ? ' (არ არის შეერთებული)' : '';
+    sel.innerHTML = '';
+    const auto = document.createElement('option');
+    auto.value = 'auto'; auto.textContent = 'ავტომატური' + (j.choice === 'auto' ? ': ' + j.printer : ' (შეერთებული)');
+    sel.appendChild(auto);
+    for (const p of list) { const o = document.createElement('option'); o.value = p.name; o.textContent = p.name + mark(p); sel.appendChild(o); }
+    sel.value = list.some(p => p.name === j.choice) ? j.choice : 'auto';
+    $('printerPick').hidden = !j.printers; // older helper versions have no printer list
+  }
   async function agentStatus() {
     const el = $('agentStatus'); if (!C.agentUrl) return;
     el.hidden = false; el.textContent = 'პრინტერი: მოწმდება...';
     try {
       const r = await fetch(C.agentUrl + '/status', { cache: 'no-store' }), j = await r.json();
-      el.textContent = j.ready ? '🟢 პრინტერი მზადაა (' + j.printer + ')' : '🟠 დამხმარე მუშაობს, მაგრამ პრინტერი არ არის მზად: ' + (j.detail || j.printer);
-    } catch (e) { el.textContent = '🔴 ბეჭდვის დამხმარე ვერ მოიძებნა. გახსენი Linux-ის Terminal ერთხელ და სცადე თავიდან. სანამ არ მუშაობს, ბეჭდვა დიალოგით მოხდება.'; }
+      showAgent(j);
+      if (!j.printers) el.textContent += ' · პრინტერის ასარჩევად განაახლე დამხმარე (ბრძანება ქვემოთ).';
+    } catch (e) { $('printerPick').hidden = true; el.textContent = '🔴 ბეჭდვის დამხმარე ვერ მოიძებნა. გახსენი Linux-ის Terminal ერთხელ და სცადე თავიდან. სანამ არ მუშაობს, ბეჭდვა დიალოგით მოხდება.'; }
+  }
+  async function choosePrinter() {
+    const sel = $('printerSel'); sel.disabled = true;
+    try {
+      const r = await fetch(C.agentUrl + '/select?printer=' + encodeURIComponent(sel.value), { method: 'POST', headers: { 'X-PB-Token': C.agentToken }, body: 'x' });
+      const j = await r.json();
+      if (!r.ok || !j.ok) throw new Error(j.error || r.status);
+      showAgent(j);
+    } catch (e) { $('agentStatus').textContent = '🔴 პრინტერი ვერ შეიცვალა: ' + e.message; }
+    sel.disabled = false;
   }
   async function doPrint() {
     if (!current || current.kind !== 'photo' || current.printed) return;
@@ -727,7 +752,7 @@
     if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, () => { $('agentCmd').select(); document.execCommand('copy'); done(); });
     else { $('agentCmd').select(); document.execCommand('copy'); done(); }
   });
-  if (C.agentUrl) { $('agentTest').hidden = false; $('agentTest').addEventListener('click', agentStatus); }
+  if (C.agentUrl) { $('agentTest').hidden = false; $('agentTest').addEventListener('click', agentStatus); $('printerSel').addEventListener('change', choosePrinter); }
   $('fsExit').addEventListener('click', () => { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); });
   // only the button that applies right now is active
   const fsState = () => { const on = !!document.fullscreenElement; $('fs').disabled = on; $('fsExit').disabled = !on; };

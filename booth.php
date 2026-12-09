@@ -182,6 +182,10 @@ header('Cache-Control: no-cache');
   </details>
   <p class="note">დანარჩენი პარამეტრები იმართება ადმინ პანელიდან.</p>
   <p id="agentStatus" class="note" hidden></p>
+  <div id="printerPick" hidden>
+    <label for="printerSel">პრინტერი</label>
+    <select id="printerSel"></select>
+  </div>
   <div class="row"><button id="agentTest" class="ghost" hidden>🖨 პრინტერის შემოწმება</button></div>
   <?php if ($ev['print_mode'] === 'local_agent' && $ev['agent_token']): $agentCmd = 'curl -fsSL ' . base_url('tools/print-agent/pb_print_agent.py') . ' -o pb_print_agent.py && python3 pb_print_agent.py --install --printer EpsonL386 --token ' . $ev['agent_token'] . ' --origin ' . preg_replace('#^(https?://[^/]+).*$#', '$1', base_url()) . ' --booth-url ' . booth_url($ev); ?>
   <details class="acc">
