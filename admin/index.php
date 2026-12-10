@@ -39,6 +39,7 @@ admin_header('ღონისძიებები');
     <td class="links">
       <a class="btn small" href="<?= e(base_url('admin/event.php?id=' . $ev['id'])) ?>">რედაქტირება</a>
       <a class="btn small ghost" href="<?= e(base_url('admin/photos.php?id=' . $ev['id'])) ?>">ფოტოები</a>
+      <form method="post" action="<?= e(base_url('admin/copy.php')) ?>" class="inline" onsubmit="return confirm('დავაკოპიროთ ღონისძიება? (ფოტოები და GIF-ები არ კოპირდება)')"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$ev['id'] ?>"><button class="btn small ghost" type="submit">კოპირება</button></form>
     </td>
   </tr>
   <?php endforeach; ?>
