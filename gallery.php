@@ -20,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     usleep(800000);
     $error = 'პაროლი არასწორია';
 }
-$allowed = !empty($_SESSION[$key]) || !empty($_SESSION['pb_admin']);
+$allowed = empty($ev['gallery_password_enabled'] ?? 1) || !empty($_SESSION[$key]) || !empty($_SESSION['pb_admin']);
 header('X-Robots-Tag: noindex');
 $photos = [];
 $page = max(1, (int)($_GET['page'] ?? 1));

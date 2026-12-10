@@ -15,6 +15,7 @@ CREATE TABLE pb_events (
   settings_pin_salt CHAR(32) NULL,
   settings_pin_hash CHAR(64) NULL,
   gallery_password_hash VARCHAR(255) NULL,
+  gallery_password_enabled TINYINT NOT NULL DEFAULT 1,
   start_text VARCHAR(255) NULL,
   footer_text VARCHAR(255) NULL,
   footer_color CHAR(7) NOT NULL DEFAULT '#ffffff',
