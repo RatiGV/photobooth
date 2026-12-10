@@ -27,7 +27,8 @@ $page = max(1, (int)($_GET['page'] ?? 1));
 $per = 60;
 $total = 0;
 // filter: photos or GIFs (two buttons above the grid)
-$kind = ($_GET['t'] ?? '') === 'gif' ? 'boomerang' : 'photo';
+$t = (string)($_GET['t'] ?? '');
+$kind = $t === 'gif' ? 'boomerang' : ($t === 'photo' ? 'photo' : 'all');
 $counts = ['photo' => 0, 'boomerang' => 0];
 if ($allowed) {
     $st = db()->prepare('SELECT kind, COUNT(*) FROM pb_photos WHERE event_id = ? GROUP BY kind');
@@ -35,12 +36,12 @@ if ($allowed) {
     foreach ($st->fetchAll(PDO::FETCH_NUM) as [$k, $n]) {
         $counts[$k] = (int)$n;
     }
-    $total = $counts[$kind];
-    $st = db()->prepare('SELECT code, kind, file_path, thumb_path FROM pb_photos WHERE event_id = ? AND kind = ? ORDER BY taken_at DESC, id DESC LIMIT ' . $per . ' OFFSET ' . (($page - 1) * $per));
-    $st->execute([$ev['id'], $kind]);
+    $total = $kind === 'all' ? $counts['photo'] + $counts['boomerang'] : $counts[$kind];
+    $st = db()->prepare('SELECT code, kind, file_path, thumb_path FROM pb_photos WHERE event_id = ?' . ($kind === 'all' ? '' : ' AND kind = ?') . ' ORDER BY taken_at DESC, id DESC LIMIT ' . $per . ' OFFSET ' . (($page - 1) * $per));
+    $st->execute($kind === 'all' ? [$ev['id']] : [$ev['id'], $kind]);
     $photos = $st->fetchAll();
 }
-$tq = $kind === 'boomerang' ? '&t=gif' : '';
+$tq = $kind === 'boomerang' ? '&t=gif' : ($kind === 'photo' ? '&t=photo' : '');
 ?><!DOCTYPE html>
 <html lang="ka">
 <head>
@@ -69,10 +70,11 @@ $tq = $kind === 'boomerang' ? '&t=gif' : '';
   <div class="brandline"><span class="orb"></span><h1><?= e($ev['name']) ?></h1></div>
   <p class="sub"><?= $counts['photo'] ?> ფოტო · <?= $counts['boomerang'] ?> GIF</p>
   <nav class="seg" aria-label="ფილტრი">
-    <a class="seg-btn<?= $kind === 'photo' ? ' on' : '' ?>" href="?e=<?= e(urlencode($slug)) ?>"<?= $kind === 'photo' ? ' aria-current="page"' : '' ?>>📸 ფოტოები <span><?= $counts['photo'] ?></span></a>
+    <a class="seg-btn<?= $kind === 'all' ? ' on' : '' ?>" href="?e=<?= e(urlencode($slug)) ?>"<?= $kind === 'all' ? ' aria-current="page"' : '' ?>>ყველა <span><?= $counts['photo'] + $counts['boomerang'] ?></span></a>
+    <a class="seg-btn<?= $kind === 'photo' ? ' on' : '' ?>" href="?e=<?= e(urlencode($slug)) ?>&amp;t=photo"<?= $kind === 'photo' ? ' aria-current="page"' : '' ?>>📸 ფოტოები <span><?= $counts['photo'] ?></span></a>
     <a class="seg-btn<?= $kind === 'boomerang' ? ' on' : '' ?>" href="?e=<?= e(urlencode($slug)) ?>&amp;t=gif"<?= $kind === 'boomerang' ? ' aria-current="page"' : '' ?>>🔁 GIF <span><?= $counts['boomerang'] ?></span></a>
   </nav>
-  <?php if (!$photos): ?><p class="sub"><?= $kind === 'boomerang' ? 'GIF-ები ჯერ არ არის.' : 'ფოტოები ჯერ არ არის.' ?></p><?php endif; ?>
+  <?php if (!$photos): ?><p class="sub"><?= $kind === 'boomerang' ? 'GIF-ები ჯერ არ არის.' : ($kind === 'photo' ? 'ფოტოები ჯერ არ არის.' : 'ჯერ არაფერია.') ?></p><?php endif; ?>
   <div class="grid<?= $kind === 'boomerang' ? ' gifs' : '' ?>">
     <?php foreach ($photos as $p): ?>
     <a href="<?= e(guest_url($p['code'])) ?>"><img loading="lazy" src="<?= e(base_url($p['thumb_path'] ?: $p['file_path'])) ?>" alt=""></a>
