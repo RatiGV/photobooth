@@ -802,6 +802,24 @@
     if (C.mirrorPreview === false) { v.style.transform = 'none'; $('cy').style.transform = 'none'; }
     flush();
     setInterval(flush, 60000);
+    // Camera watchdog: every 60 s, if the camera is off (unplugged, stopped, frozen), reload the page.
+    // Only on the start screen with nothing open, so a guest is never interrupted.
+    let lastT = -1;
+    setInterval(() => {
+      const tr = v.srcObject && v.srcObject.getVideoTracks()[0];
+      const frozen = v.currentTime === lastT; lastT = v.currentTime;
+      const off = !tr || tr.readyState === 'ended' || tr.muted || !v.videoWidth || frozen;
+      const idle = !busy && !$('start').hidden && $('settings').hidden && $('galleryPanel').hidden && $('pinPanel').hidden && $('delPanel').hidden;
+      if (off && idle) { try { sessionStorage.setItem('pb_fs', '1'); } catch (e) {} location.reload(); }
+    }, 60000);
+    // after such a reload: browsers allow full screen only after a tap, so the first tap anywhere turns it on
+    try {
+      if (sessionStorage.getItem('pb_fs')) {
+        sessionStorage.removeItem('pb_fs');
+        goFullscreen();
+        document.addEventListener('pointerdown', goFullscreen, { once: true, capture: true });
+      }
+    } catch (e) {}
     if ('serviceWorker' in navigator) navigator.serviceWorker.register(C.sw).catch(() => {});
   })();
 })();
