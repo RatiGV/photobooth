@@ -655,7 +655,7 @@
   function cyPreview(on) {
     $('cy').hidden = !on;
     v.style.opacity = on ? '0' : '';
-    if (on && !cyRaf && !cyVf) cyNext();
+    if (on && !cyRaf && !cyVf) { if (window.PBFx && window.PBFx.restart) window.PBFx.restart(); cyLastDet = 0; cyNext(); }
     if (!on) {
       if (cyRaf) { cancelAnimationFrame(cyRaf); cyRaf = 0; }
       if (cyVf && v.cancelVideoFrameCallback) { v.cancelVideoFrameCallback(cyVf); cyVf = 0; }
@@ -663,7 +663,12 @@
   }
   function cyPrepare() {
     if (!window.PBFx || !C.filters.some(f => isFx(f.key))) return;
-    window.PBFx.load(C.mpBase, C.mpModel, C.fxBase).then(() => { if (isFx(filter)) cyPreview(true); }).catch(e => {
+    window.PBFx.load(C.mpBase, C.mpModel, C.fxBase).then(async () => {
+      if (isFx(filter)) cyPreview(true);
+      // warm-up: the model's first runs are slow (seconds); do them now, before a guest taps a face filter
+      for (let i = 0; i < 40 && !v.videoWidth; i++) await sleep(250);
+      for (let i = 0; i < 4 && !isFx(filter); i++) { try { if (window.PBFx.inWorker) await window.PBFx.track(v); else window.PBFx.detect(v); } catch (e) {} await sleep(150); }
+    }).catch(e => {
       console.warn('Face effects unavailable', e);
       for (const k of FX_KEYS) { const b = $('filters').querySelector('[data-key="' + k + '"]'); if (b) b.remove(); }
       if (isFx(filter)) setFilter(C.filters.find(f => !isFx(f.key))?.key || 'none');

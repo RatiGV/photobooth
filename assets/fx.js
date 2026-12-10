@@ -54,7 +54,8 @@
   function tilesFor(W, H) {
     const s = Math.round(Math.min(W, H) * 0.62), st = Math.round(s / 2), t = [{ x: 0, y: 0, w: W, h: H }];
     for (let y = 0; ; y += st) { const yy = Math.min(y, H - s); for (let x = 0; ; x += st) { const xx = Math.min(x, W - s); t.push({ x: xx, y: yy, w: s, h: s }); if (xx >= W - s) break; } if (yy >= H - s) break; }
-    return t;
+    const cx = W / 2, cy = H / 2, d = r => Math.hypot(r.x + r.w / 2 - cx, r.y + r.h / 2 - cy);
+    return [t[0]].concat(t.slice(1).sort((a, b) => d(a) - d(b)));
   }
   function runCrop(video, r) {
     const c = S.cv, k = 256 / Math.max(r.w, r.h), w = Math.round(r.w * k), h = Math.round(r.h * k);
@@ -118,13 +119,19 @@
     S.busy = true;
     try {
       const { VW, VH, rects } = prep(video), tw = S.tw;
-      const all = wantScan(opts) ? rects.concat([S.tiles[S.scan++ % S.tiles.length]]) : rects.slice();
+      let all = rects.slice();
+      if (wantScan(opts)) {
+        let tile = S.tiles[S.scan++ % S.tiles.length];
+        // nobody found yet: always look at the whole frame too, so a face is found within a moment
+        if (!S.tracks.length && tile === S.tiles[0]) tile = S.tiles[S.scan++ % S.tiles.length];
+        all = S.tracks.length ? all.concat([tile]) : all.concat([S.tiles[0], tile]);
+      }
       const bms = await Promise.all(all.map(r => { const k = 256 / Math.max(r.w, r.h); return createImageBitmap(video, r.x, r.y, r.w, r.h, { resizeWidth: Math.max(1, Math.round(r.w * k)), resizeHeight: Math.max(1, Math.round(r.h * k)), resizeQuality: 'medium' }); }));
       const id = ++S.reqId;
       const out = await new Promise(res => { S.wait[id] = res; S.worker.postMessage({ type: 'detect', id, bitmaps: bms }, bms); setTimeout(() => { if (S.wait[id]) { delete S.wait[id]; res(null); } }, 4000); });
       if (!out || tw !== S.tw) return S.last;
       const res = out.map((faces, i) => faces.map(a => { const r = all[i], pts = new Array(a.length / 2); for (let k = 0; k < pts.length; k++) pts[k] = { x: (r.x + a[k * 2] * r.w) / VW, y: (r.y + a[k * 2 + 1] * r.h) / VH }; return pts; }));
-      return apply(VW, VH, res.slice(0, rects.length), all.length > rects.length ? res[rects.length] : []);
+      return apply(VW, VH, res.slice(0, rects.length), [].concat(...res.slice(rects.length)));
     } catch (e) { return S.last; } finally { S.busy = false; }
   }
   // Before a photo: get fresh faces; if nobody is tracked yet, scan the whole frame tile by tile.
@@ -406,5 +413,6 @@
       cartoonFrame(ctx, W, H); }
     else if (fx === 'neon') { neonFrame(ctx, W, H, t); for (const F of Fs) neonFace(ctx, F, t); }
   }
-  window.PBFx = { load, detect, track, fresh, warm, render, get ready() { return S.ready; }, get inWorker() { return !!S.worker; } };
+  function restart() { S.scan = 0; }
+  window.PBFx = { restart, load, detect, track, fresh, warm, render, get ready() { return S.ready; }, get inWorker() { return !!S.worker; } };
 })();
