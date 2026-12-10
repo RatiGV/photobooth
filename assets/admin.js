@@ -79,3 +79,18 @@ document.addEventListener('change', e => {
     }
   }
 });
+
+// Photos page: confirm per action, count ticked items, tick all
+(() => {
+  const f = document.getElementById('photosForm');
+  if (!f) return;
+  const boxes = () => [...f.querySelectorAll('input[name="ids[]"]')];
+  const count = () => { document.getElementById('selCount').textContent = 'მონიშნულია: ' + boxes().filter(b => b.checked).length; };
+  f.addEventListener('change', count);
+  document.getElementById('selAll').addEventListener('click', () => { const all = boxes().every(b => b.checked); boxes().forEach(b => { b.checked = !all; }); count(); });
+  f.addEventListener('submit', e => {
+    const b = e.submitter;
+    if (!boxes().some(x => x.checked)) { e.preventDefault(); alert('ჯერ მონიშნე ფოტოები'); return; }
+    if (b && b.dataset.confirm && !confirm(b.dataset.confirm)) e.preventDefault();
+  });
+})();

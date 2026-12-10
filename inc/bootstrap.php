@@ -303,3 +303,29 @@ function pager_html(int $page, int $pages, callable $url): string
     }
     return $out . '</nav>';
 }
+// Moves photos/GIFs (pb_photos rows) to another event, files and thumbnails included. Returns the number moved.
+function move_photos(array $rows, array $to): int
+{
+    $dir = 'photos/' . $to['slug'];
+    ensure_dir(PB_ROOT . '/' . $dir . '/thumbs');
+    $move = function (?string $rel, string $sub) use ($dir): ?string {
+        if (!$rel || str_contains($rel, '..')) {
+            return $rel;
+        }
+        $dest = $dir . $sub . '/' . basename($rel);
+        if ($dest !== $rel && is_file(PB_ROOT . '/' . $rel) && !rename(PB_ROOT . '/' . $rel, PB_ROOT . '/' . $dest)) {
+            throw new RuntimeException('ფაილის გადატანა ვერ მოხერხდა: ' . $rel);
+        }
+        return $dest;
+    };
+    $up = db()->prepare('UPDATE pb_photos SET event_id = ?, file_path = ?, thumb_path = ? WHERE id = ?');
+    $n = 0;
+    foreach ($rows as $r) {
+        $file = $move($r['file_path'], '');
+        $thumb = $r['thumb_path'] ? $move($r['thumb_path'], '/thumbs') : null;
+        $up->execute([$to['id'], $file, $thumb, $r['id']]);
+        db()->prepare("DELETE FROM pb_print_jobs WHERE photo_id = ? AND status IN ('pending','printing')")->execute([$r['id']]);
+        $n++;
+    }
+    return $n;
+}

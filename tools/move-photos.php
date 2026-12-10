@@ -30,28 +30,8 @@ if (!$rows) {
     echo "Nothing to move.\n";
     exit;
 }
-$dir = 'photos/' . $new['slug'];
-ensure_dir(PB_ROOT . '/' . $dir);
-ensure_dir(PB_ROOT . '/' . $dir . '/thumbs');
-// move a file into the new event's folder (same name), returns the new relative path
-$move = function (?string $rel, string $sub) use ($dir): ?string {
-    if (!$rel || str_contains($rel, '..')) {
-        return $rel;
-    }
-    $dest = $dir . $sub . '/' . basename($rel);
-    if ($dest === $rel) {
-        return $rel;
-    }
-    if (is_file(PB_ROOT . '/' . $rel) && !rename(PB_ROOT . '/' . $rel, PB_ROOT . '/' . $dest)) {
-        throw new RuntimeException('Could not move ' . $rel);
-    }
-    return $dest;
-};
-$up = db()->prepare('UPDATE pb_photos SET event_id = ?, file_path = ?, thumb_path = ? WHERE id = ?');
 foreach ($rows as $r) {
-    $file = $move($r['file_path'], '');
-    $thumb = $r['thumb_path'] ? $move($r['thumb_path'], '/thumbs') : null;
-    $up->execute([$new['id'], $file, $thumb, $r['id']]);
-    echo ($r['kind'] === 'photo' ? 'photo ' : 'gif   ') . $r['code'] . '  ' . $r['taken_at'] . '  -> ' . $file . "\n";
+    echo ($r['kind'] === 'photo' ? 'photo ' : 'gif   ') . $r['code'] . '  ' . $r['taken_at'] . "\n";
 }
+move_photos($rows, $new);
 echo count($rows) . ' moved from ' . $old['slug'] . ' to ' . $new['slug'] . ".\n";

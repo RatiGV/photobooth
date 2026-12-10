@@ -484,11 +484,11 @@
     }
     await Promise.all(loads);
     window.print(); // with --kiosk-printing it prints directly; on ChromeOS a dialog appears
-    await Q.add({ op: 'printed', code: current.code, n: copies() });
+    if (!current.job) await Q.add({ op: 'printed', code: current.code, n: copies() }); // admin reprints are counted by the server
   }
   async function epsonPrint() {
     await flush();
-    if (!uploaded.has(current.code)) return false;
+    if (!current.job && !uploaded.has(current.code)) return false; // admin reprints are on the server already
     const fd = new FormData();
     fd.append('e', C.slug); fd.append('code', current.code); fd.append('copies', copies());
     try { const r = await fetch(C.api + 'print.php', { method: 'POST', body: fd }); return r.ok; } catch (e) { return false; }
@@ -499,7 +499,7 @@
       const pv = await printVersion();
       const r = await fetch(C.agentUrl + '/print?copies=' + copies() + '&quality=' + encodeURIComponent(C.printQuality || 'high'), { method: 'POST', headers: { 'Content-Type': 'image/jpeg', 'X-PB-Token': C.agentToken }, body: pv.blob });
       if (!r.ok) { console.warn('Print helper error', r.status, await r.text().catch(() => '')); return false; }
-      await Q.add({ op: 'printed', code: current.code, n: copies() });
+      if (!current.job) await Q.add({ op: 'printed', code: current.code, n: copies() }); // admin reprints are counted by the server
       return true;
     } catch (e) { console.warn('Print helper unreachable', e); return false; }
   }
@@ -576,6 +576,37 @@
     } finally { $('delOk').disabled = false; }
     reset();
     flush();
+  }
+  /* ---------- reprints from the admin: printed here while the booth waits on the start screen ---------- */
+  let jobBusy = false;
+  async function runPrintJob() {
+    if (jobBusy || busy || current || $('start').hidden || !navigator.onLine || !C.printMode) return;
+    jobBusy = true;
+    let job = null;
+    try {
+      const r = await fetch(C.api + 'print_jobs.php?e=' + encodeURIComponent(C.slug), { cache: 'no-store' });
+      job = (await r.json()).job;
+      if (!job) return;
+      const blob = await (await fetch(job.url, { cache: 'no-store' })).blob();
+      // use the normal print path with this photo, without showing it
+      current = { kind: 'photo', blob, ext: 'jpg', code: job.code, url: await blobToDataURL(blob), printed: false, copies: job.copies, job: true };
+      hint('🖨 ადმინიდან დაბეჭდვა...');
+      let done = false;
+      if (C.printMode === 'epson_email') done = await epsonPrint();
+      else if (C.printMode === 'local_agent') done = await agentPrint();
+      if (!done && C.printMode !== 'epson_email') { await browserPrint(); done = true; }
+      await report(job, done, done ? '' : 'printer error', C.printMode === 'epson_email');
+    } catch (e) {
+      if (job) await report(job, false, String(e.message || e).slice(0, 200), false);
+    } finally {
+      if (current && current.job) { current = null; $('printArea').innerHTML = ''; hint(''); }
+      jobBusy = false;
+    }
+  }
+  async function report(job, ok, detail, counted) {
+    const fd = new FormData();
+    fd.append('e', C.slug); fd.append('id', job.id); fd.append('ok', ok ? '1' : '0'); fd.append('detail', detail); fd.append('counted', counted ? '1' : '0');
+    try { await fetch(C.api + 'print_jobs.php', { method: 'POST', body: fd }); } catch (e) {}
   }
   function goFullscreen() {
     if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
@@ -802,6 +833,7 @@
     if (C.mirrorPreview === false) { v.style.transform = 'none'; $('cy').style.transform = 'none'; }
     flush();
     setInterval(flush, 60000);
+    setInterval(runPrintJob, 15000);
     // Camera watchdog: every 60 s, if the camera is off (unplugged, stopped, frozen), reload the page.
     // Only on the start screen with nothing open, so a guest is never interrupted.
     let lastT = -1, reloading = false, snoozeUntil = 0;
