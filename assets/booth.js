@@ -804,13 +804,29 @@
     setInterval(flush, 60000);
     // Camera watchdog: every 60 s, if the camera is off (unplugged, stopped, frozen), reload the page.
     // Only on the start screen with nothing open, so a guest is never interrupted.
-    let lastT = -1;
+    let lastT = -1, reloading = false;
+    // 5 second countdown on screen before the reload; stops if a guest starts a photo meanwhile
+    async function reloadCountdown() {
+      reloading = true;
+      const box = document.createElement('div'); box.id = 'reloadCd'; box.setAttribute('role', 'status');
+      box.innerHTML = '<div class="rc-num"></div><p></p>';
+      document.body.appendChild(box);
+      const num = box.firstChild, txt = box.lastChild;
+      for (let i = 5; i > 0; i--) {
+        if (busy) { box.remove(); reloading = false; return; }
+        txt.textContent = '📷 კამერა არ ჩანს · გვერდი განახლდება ' + i + '...';
+        num.textContent = i; num.classList.remove('pop'); void num.offsetWidth; num.classList.add('pop');
+        await sleep(1000);
+      }
+      try { sessionStorage.setItem('pb_fs', '1'); } catch (e) {}
+      location.reload();
+    }
     setInterval(() => {
       const tr = v.srcObject && v.srcObject.getVideoTracks()[0];
       const frozen = v.currentTime === lastT; lastT = v.currentTime;
       const off = !tr || tr.readyState === 'ended' || tr.muted || !v.videoWidth || frozen;
       const idle = !busy && !$('start').hidden && $('settings').hidden && $('galleryPanel').hidden && $('pinPanel').hidden && $('delPanel').hidden;
-      if (off && idle) { try { sessionStorage.setItem('pb_fs', '1'); } catch (e) {} location.reload(); }
+      if (off && idle && !reloading) reloadCountdown();
     }, 60000);
     // after such a reload: browsers allow full screen only after a tap, so the first tap anywhere turns it on
     try {
