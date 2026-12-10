@@ -161,3 +161,4 @@ button.danger{background:var(--danger);color:#fff;border-color:rgba(255,255,255,
 #reloadCd p{margin:0;font-size:24px;font-weight:500;padding:10px 26px;border-radius:999px;background:var(--glass-hi);border:2px solid var(--glass-line)}
 .rc-num.pop{animation:cdPop 1s ease-out}
 @keyframes cdPop{0%{transform:scale(1.35);opacity:0}25%{transform:scale(1);opacity:1}85%{opacity:1}100%{transform:scale(.85);opacity:.4}}
+#reloadCd .rc-cancel{font:inherit;font-size:20px;font-weight:600;padding:14px 34px;border-radius:999px;cursor:pointer;background:#ffd6da;color:#9b1c2c;border:2px solid #ffc2c8}

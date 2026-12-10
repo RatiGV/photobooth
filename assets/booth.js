@@ -804,20 +804,24 @@
     setInterval(flush, 60000);
     // Camera watchdog: every 60 s, if the camera is off (unplugged, stopped, frozen), reload the page.
     // Only on the start screen with nothing open, so a guest is never interrupted.
-    let lastT = -1, reloading = false;
+    let lastT = -1, reloading = false, snoozeUntil = 0;
     // 5 second countdown on screen before the reload; stops if a guest starts a photo meanwhile
     async function reloadCountdown() {
       reloading = true;
       const box = document.createElement('div'); box.id = 'reloadCd'; box.setAttribute('role', 'status');
-      box.innerHTML = '<div class="rc-num"></div><p></p>';
+      box.innerHTML = '<div class="rc-num"></div><p></p><button type="button" class="rc-cancel">✕ გაუქმება</button>';
       document.body.appendChild(box);
-      const num = box.firstChild, txt = box.lastChild;
+      const num = box.querySelector('.rc-num'), txt = box.querySelector('p');
+      let cancelled = false;
+      // cancel: no automatic reload for the next 5 minutes
+      box.querySelector('.rc-cancel').addEventListener('click', () => { cancelled = true; snoozeUntil = Date.now() + 5 * 60000; });
       for (let i = 5; i > 0; i--) {
-        if (busy) { box.remove(); reloading = false; return; }
+        if (busy || cancelled) { box.remove(); reloading = false; return; }
         txt.textContent = '📷 კამერა არ ჩანს · გვერდი განახლდება ' + i + '...';
         num.textContent = i; num.classList.remove('pop'); void num.offsetWidth; num.classList.add('pop');
-        await sleep(1000);
+        for (let k = 0; k < 10 && !cancelled; k++) await sleep(100);
       }
+      if (cancelled) { box.remove(); reloading = false; return; }
       try { sessionStorage.setItem('pb_fs', '1'); } catch (e) {}
       location.reload();
     }
@@ -826,7 +830,7 @@
       const frozen = v.currentTime === lastT; lastT = v.currentTime;
       const off = !tr || tr.readyState === 'ended' || tr.muted || !v.videoWidth || frozen;
       const idle = !busy && !$('start').hidden && $('settings').hidden && $('galleryPanel').hidden && $('pinPanel').hidden && $('delPanel').hidden;
-      if (off && idle && !reloading) reloadCountdown();
+      if (off && idle && !reloading && Date.now() > snoozeUntil) reloadCountdown();
     }, 60000);
     // after such a reload: browsers allow full screen only after a tap, so the first tap anywhere turns it on
     try {
