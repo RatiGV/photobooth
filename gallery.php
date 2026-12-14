@@ -77,7 +77,7 @@ $tq = $kind === 'boomerang' ? '&t=gif' : ($kind === 'photo' ? '&t=photo' : '');
   <?php if (!$photos): ?><p class="sub"><?= $kind === 'boomerang' ? 'GIF-ები ჯერ არ არის.' : ($kind === 'photo' ? 'ფოტოები ჯერ არ არის.' : 'ჯერ არაფერია.') ?></p><?php endif; ?>
   <div class="grid<?= $kind === 'boomerang' ? ' gifs' : '' ?>">
     <?php foreach ($photos as $p): ?>
-    <a href="<?= e(guest_url($p['code'])) ?>"><img loading="lazy" src="<?= e(base_url($p['thumb_path'] ?: $p['file_path'])) ?>" alt=""></a>
+    <a href="<?= e(guest_url($p['code']) . ($kind === 'all' ? '' : ($kind === 'boomerang' ? '?t=gif' : '?t=photo'))) ?>"><img loading="lazy" src="<?= e(base_url($p['thumb_path'] ?: $p['file_path'])) ?>" alt=""></a>
     <?php endforeach; ?>
   </div>
   <?= pager_html($page, (int)ceil($total / $per), fn(int $n): string => '?e=' . urlencode($slug) . $tq . ($n > 1 ? '&page=' . $n : '')) ?>

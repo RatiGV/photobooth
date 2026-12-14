@@ -3,6 +3,32 @@ require __DIR__ . '/inc/bootstrap.php';
 $code = (string)($_GET['c'] ?? '');
 $photo = valid_code($code) ? photo_by_code($code) : null;
 header('X-Robots-Tag: noindex');
+// Gallery navigation (previous/next and nearby thumbnails): only for visitors who may see the event's gallery,
+// so a guest who only has their own QR link can't browse other people's photos.
+$nav = null;
+if ($photo) {
+    pb_session();
+    $gev = event_by_id((int)$photo['event_id']);
+    $canNav = $gev && (empty($gev['gallery_password_enabled'] ?? 1) || !empty($_SESSION['gal_' . $gev['id']]) || !empty($_SESSION['pb_admin']));
+    if ($canNav) {
+        $t = (string)($_GET['t'] ?? '');
+        $kind = $t === 'gif' ? 'boomerang' : ($t === 'photo' ? 'photo' : null);
+        $tq = $kind ? '?t=' . ($kind === 'boomerang' ? 'gif' : 'photo') : '';
+        $kSql = $kind ? ' AND kind = ?' : '';
+        $base = [$photo['event_id'], $photo['taken_at'], $photo['taken_at'], $photo['id']];
+        $args = $kind ? array_merge($base, [$kind]) : $base;
+        // gallery order is newest first: "previous" = newer, "next" = older
+        $st = db()->prepare("SELECT code, kind, file_path, thumb_path FROM pb_photos WHERE event_id = ? AND (taken_at > ? OR (taken_at = ? AND id > ?))$kSql ORDER BY taken_at ASC, id ASC LIMIT 2");
+        $st->execute($args);
+        $prev = $st->fetchAll();
+        $st = db()->prepare("SELECT code, kind, file_path, thumb_path FROM pb_photos WHERE event_id = ? AND (taken_at < ? OR (taken_at = ? AND id < ?))$kSql ORDER BY taken_at DESC, id DESC LIMIT 2");
+        $st->execute($args);
+        $next = $st->fetchAll();
+        $nav = ['prev' => $prev, 'next' => $next, 'tq' => $tq, 'gallery' => gallery_url($gev) . ($kind ? ($tq === '?t=gif' ? '?t=gif' : '?t=photo') : '')];
+    }
+}
+$navUrl = fn(array $r): string => guest_url($r['code']) . ($nav['tq'] ?? '');
+$thumb = fn(array $r): string => base_url($r['thumb_path'] ?: $r['file_path']);
 ?><!DOCTYPE html>
 <html lang="ka">
 <head>
@@ -21,6 +47,13 @@ header('X-Robots-Tag: noindex');
 <?php else: ?>
   <div class="brandline"><span class="orb"></span><h1><?= e($photo['event_name']) ?></h1></div>
   <p class="sub">Smart Academy Photo Booth</p>
+  <?php if ($nav): ?>
+  <nav class="pnav" aria-label="გალერეა">
+    <?php if ($nav['prev']): ?><a class="btn ghost small" href="<?= e($navUrl($nav['prev'][0])) ?>" rel="prev"><span class="ic">‹</span> წინა</a><?php else: ?><span class="btn ghost small off"><span class="ic">‹</span> წინა</span><?php endif; ?>
+    <a class="btn ghost small" href="<?= e($nav['gallery']) ?>"><span class="ic">▦</span> გალერეა</a>
+    <?php if ($nav['next']): ?><a class="btn ghost small" href="<?= e($navUrl($nav['next'][0])) ?>" rel="next">შემდეგი <span class="ic">›</span></a><?php else: ?><span class="btn ghost small off">შემდეგი <span class="ic">›</span></span><?php endif; ?>
+  </nav>
+  <?php endif; ?>
   <img class="photo" src="<?= e(base_url($photo['file_path'])) ?>" alt="ფოტო">
   <?php $isGif = $photo['kind'] === 'boomerang'; $page = guest_url($photo['code']); ?>
   <div class="actions">
@@ -34,6 +67,17 @@ header('X-Robots-Tag: noindex');
     <button class="btn ghost small" id="copyLink" type="button">ბმულის კოპირება</button>
   </div>
   <p id="shareMsg" class="sub" aria-live="polite"></p>
+  <?php if ($nav && ($nav['prev'] || $nav['next'])): ?>
+  <div class="near" aria-label="მეზობელი ფოტოები">
+    <?php foreach (array_reverse($nav['prev']) as $r): ?><a href="<?= e($navUrl($r)) ?>" title="წინა"><img loading="lazy" src="<?= e($thumb($r)) ?>" alt=""><?= $r['kind'] === 'boomerang' ? '<span>GIF</span>' : '' ?></a><?php endforeach; ?>
+    <span class="near-cur"><img src="<?= e($thumb($photo)) ?>" alt=""></span>
+    <?php foreach ($nav['next'] as $r): ?><a href="<?= e($navUrl($r)) ?>" title="შემდეგი"><img loading="lazy" src="<?= e($thumb($r)) ?>" alt=""><?= $r['kind'] === 'boomerang' ? '<span>GIF</span>' : '' ?></a><?php endforeach; ?>
+  </div>
+  <script>
+  // keyboard: ← previous, → next
+  document.addEventListener('keydown', function (e) { var a = document.querySelector(e.key === 'ArrowLeft' ? 'a[rel=prev]' : e.key === 'ArrowRight' ? 'a[rel=next]' : 'x'); if (a) location.href = a.href; });
+  </script>
+  <?php endif; ?>
   <script>
   (function () {
     var img = document.querySelector('img.photo'), msg = document.getElementById('shareMsg'), page = <?= json_encode($page, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>, title = document.title;
