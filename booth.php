@@ -58,6 +58,8 @@ $default = in_array($ev['default_filter'], $keys, true) ? $ev['default_filter'] 
 $conf = [
     'slug' => $ev['slug'],
     'eventName' => $ev['name'],
+    'startText' => (string)($ev['start_text'] ?: $ev['name']),
+    'startTextEn' => (string)(($ev['start_text_en'] ?? '') ?: 'Press a button and smile!'),
     'api' => base_url('api/'),
     'guestUrl' => guest_url(''),
     'sw' => base_url('sw.js'),
@@ -130,11 +132,12 @@ header('Cache-Control: no-cache');
       <div class="wave b2"><svg class="w2" viewBox="0 0 2880 200" preserveAspectRatio="none"><path fill="url(#wg2)" d="M0,125 C240,75 480,75 720,125 S1200,175 1440,125 S1920,75 2160,125 S2640,175 2880,125 V200 H0 Z"/></svg></div>
       <div class="wave b3"><svg class="w3" viewBox="0 0 2880 200" preserveAspectRatio="none"><path fill="url(#wg3)" d="M0,150 C240,110 480,110 720,150 S1200,190 1440,150 S1920,110 2160,150 S2640,190 2880,150 V200 H0 Z"/></svg></div>
     </div>
-    <h1><?= e($ev['start_text'] ?: $ev['name']) ?></h1>
+    <h1 id="startTitle"><?= e($ev['start_text'] ?: $ev['name']) ?></h1>
     <div class="modes">
-      <button id="goPhoto" class="big"><span class="ic">📸</span> ფოტო</button>
+      <button id="goPhoto" class="big"><span class="ic">📸</span> <span data-i18n>ფოტო</span></button>
       <?php if ($ev['boomerang_enabled']): ?><button id="goBoom" class="big alt"><span class="ic">🔁</span> GIF</button><?php endif; ?>
     </div>
+    <div class="lang-switch" role="group" aria-label="ენა / Language"><button type="button" data-lang="ka" class="on">ქარ</button><button type="button" data-lang="en">ENG</button></div>
     <div id="filters" class="chips" role="radiogroup" aria-label="ფილტრი"></div>
     <p id="fxNote" class="fx-note" aria-live="polite"></p>
   </div>
@@ -144,12 +147,12 @@ header('Cache-Control: no-cache');
   <div class="result-wrap">
     <img id="out" alt="შენი ფოტო">
     <aside class="side">
-      <div id="phoneActions" class="phone-actions" hidden><button id="dlBtn" type="button"><span class="ic">⬇</span> გადმოწერა</button><button id="shareBtn" type="button" class="ghost"><span class="ic">↗</span> გაზიარება</button></div>
-      <div id="qrBox"><canvas id="qr" width="260" height="260"></canvas><p>დაასკანერე და გადმოწერე ფოტო</p><p id="qrNote" class="note" hidden>ფოტო ბმულზე გამოჩნდება ინტერნეტის აღდგენისთანავე</p></div>
-      <div id="copyPick" class="copy-pick" hidden><span>ასლები</span><div class="stepper"><button id="copyMinus" type="button" class="ghost" aria-label="ნაკლები">−</button><b id="copyN" aria-live="polite">1</b><button id="copyPlus" type="button" class="ghost" aria-label="მეტი">+</button></div></div>
-      <button id="print" class="big"><span class="ic">🖨</span> ბეჭდვა</button>
-      <button id="again" class="big ghost"><span class="ic">↺</span> თავიდან</button>
-      <button id="delBtn" class="ghost" type="button" hidden><span class="ic">🗑</span> წაშლა</button>
+      <div id="phoneActions" class="phone-actions" hidden><button id="dlBtn" type="button"><span class="ic">⬇</span> <span data-i18n>გადმოწერა</span></button><button id="shareBtn" type="button" class="ghost"><span class="ic">↗</span> <span data-i18n>გაზიარება</span></button></div>
+      <div id="qrBox"><canvas id="qr" width="260" height="260"></canvas><p data-i18n>დაასკანერე და გადმოწერე ფოტო</p><p id="qrNote" class="note" hidden data-i18n>ფოტო ბმულზე გამოჩნდება ინტერნეტის აღდგენისთანავე</p></div>
+      <div id="copyPick" class="copy-pick" hidden><span data-i18n>ასლები</span><div class="stepper"><button id="copyMinus" type="button" class="ghost" aria-label="ნაკლები">−</button><b id="copyN" aria-live="polite">1</b><button id="copyPlus" type="button" class="ghost" aria-label="მეტი">+</button></div></div>
+      <button id="print" class="big"><span class="ic">🖨</span> <span data-i18n>ბეჭდვა</span></button>
+      <button id="again" class="big ghost"><span class="ic">↺</span> <span data-i18n>თავიდან</span></button>
+      <button id="delBtn" class="ghost" type="button" hidden><span class="ic">🗑</span> <span data-i18n>წაშლა</span></button>
       <p id="resultMsg" class="msg" aria-live="polite"></p>
       <div id="backTimer" class="back-timer" hidden><p id="backText"></p><div class="back-bar"><span id="backBar"></span></div></div>
     </aside>
@@ -158,7 +161,7 @@ header('Cache-Control: no-cache');
 <button id="gear" class="ghost small" aria-label="პარამეტრები">⚙</button>
 <button id="galleryBtn" class="ghost small" aria-label="გალერეა">🖼</button>
 <div id="galleryPanel" hidden>
-  <div class="gal-head"><h2>გალერეა</h2><button id="galleryClose" class="ghost small" type="button">დახურვა</button></div>
+  <div class="gal-head"><h2 data-i18n>გალერეა</h2><button id="galleryClose" class="ghost small" type="button" data-i18n>დახურვა</button></div>
   <p id="galleryNote" class="note"></p>
   <div id="galleryList" class="gal-list"></div>
 </div>
@@ -210,9 +213,9 @@ header('Cache-Control: no-cache');
 <div id="delPanel" hidden>
   <div class="pin-box del-box" role="dialog" aria-modal="true" aria-labelledby="delTitle">
     <button id="delX" class="ghost small del-x" type="button" aria-label="დახურვა">✕</button>
-    <h1 id="delTitle">წავშალოთ?</h1>
-    <p>ფოტო სამუდამოდ წაიშლება და QR ბმულიც აღარ იმუშავებს.</p>
-    <div class="row"><button id="delCancel" type="button" class="ghost">დახურვა</button><button id="delOk" type="button" class="danger">წაშლა</button></div>
+    <h1 id="delTitle" data-i18n>წავშალოთ?</h1>
+    <p data-i18n>ფოტო სამუდამოდ წაიშლება და QR ბმულიც აღარ იმუშავებს.</p>
+    <div class="row"><button id="delCancel" type="button" class="ghost" data-i18n>დახურვა</button><button id="delOk" type="button" class="danger" data-i18n>წაშლა</button></div>
   </div>
 </div>
 <div id="printArea"></div>

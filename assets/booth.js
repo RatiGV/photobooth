@@ -219,15 +219,15 @@
     try {
       const shots = [], single = C.photoCount === 1, N = single ? 1 : 2;
       for (let k = 0; k < N; k++) {
-        hint(N > 1 ? 'ფოტო ' + (k + 1) + ' / ' + N : '');
+        hint(N > 1 ? T('ფოტო ') + (k + 1) + ' / ' + N : '');
         await countdown(C.countdown);
         if (isFx(filter) && cyOn()) await window.PBFx.fresh(v); // face effects: latest face positions for the photo
         // 1-photo layout: landscape shot sized to the (rotated) photo area
         shots.push(single ? grab(C.single.slot.h, C.single.slot.w) : grab(SW, SH));
         await flashFx();
-        if (k < N - 1 && C.between > 0) { hint('მოემზადე!'); await sleep(C.between * 1000); }
+        if (k < N - 1 && C.between > 0) { hint(T('მოემზადე!')); await sleep(C.between * 1000); }
       }
-      hint(''); $('busyText').textContent = 'მზადდება...'; show('busy');
+      hint(''); $('busyText').textContent = T('მზადდება...'); show('busy');
       const canvas = single ? composeSingle(shots[0]) : compose(shots);
       const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.92));
       await finish({ kind: 'photo', blob, ext: 'jpg' });
@@ -268,7 +268,7 @@
     if (busy || !v.videoWidth) return;
     busy = true; goFullscreen(); show(null); previewBrightness(B_GIF);
     try {
-      hint('GIF - იმოძრავე!');
+      hint(T('GIF - იმოძრავე!'));
       await countdown(C.countdown);
       if (isFx(filter) && cyOn()) await window.PBFx.fresh(v);
       hint('● REC');
@@ -302,7 +302,7 @@
         });
         order = frames.map((_, i) => i);
       } else order = frames.map((_, i) => i).concat(frames.map((_, i) => i).slice(1, -1).reverse());
-      const bytes = await GIFEnc.encode(frames, { delay: 70, order, onProgress: p => { $('busyText').textContent = 'მზადდება... ' + Math.round(p * 100) + '%'; } });
+      const bytes = await GIFEnc.encode(frames, { delay: 70, order, onProgress: p => { $('busyText').textContent = T('მზადდება... ') + Math.round(p * 100) + '%'; } });
       await finish({ kind: 'boomerang', blob: new Blob([bytes], { type: 'image/gif' }), ext: 'gif' });
     } catch (e) { console.error(e); reset(); }
   }
@@ -386,7 +386,7 @@
     $('settings').hidden = true; $('pinPanel').hidden = true;
     $('galleryPanel').hidden = false;
     const list = $('galleryList'), note = $('galleryNote');
-    list.innerHTML = ''; note.textContent = 'იტვირთება...';
+    list.innerHTML = ''; note.textContent = T('იტვირთება...');
     const items = [];
     for (const op of await Q.all()) if (op.op === 'upload') items.push({ code: op.code, kind: op.kind, taken: op.takenAt, blob: op.blob, ext: op.ext, local: true });
     let offline = false;
@@ -397,7 +397,7 @@
     } catch (e) { offline = true; }
     items.sort((a, b) => (b.taken || 0) - (a.taken || 0));
     galItems = items;
-    note.textContent = items.length ? (offline ? 'ოფლაინ: ჩანს მხოლოდ აუტვირთავი ფოტოები.' : items.length + ' ფაილი') : (offline ? 'ოფლაინ რეჟიმი, ფოტოები ვერ ჩაიტვირთა.' : 'ჯერ ფოტოები არ არის.');
+    note.textContent = items.length ? (offline ? T('ოფლაინ: ჩანს მხოლოდ აუტვირთავი ფოტოები.') : items.length + T(' ფაილი')) : (offline ? T('ოფლაინ რეჟიმი, ფოტოები ვერ ჩაიტვირთა.') : T('ჯერ ფოტოები არ არის.'));
     items.forEach((it, idx) => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'gal-item ghost';
@@ -405,7 +405,7 @@
       if (it.local) blobToDataURL(it.blob).then(u => { img.src = u; }); else img.src = it.thumb;
       const cap = document.createElement('span');
       const d = it.taken ? new Date(it.taken) : null;
-      cap.textContent = (it.kind === 'boomerang' ? '🔁 ' : '📸 ') + (d ? [d.getHours(), d.getMinutes()].map(n => String(n).padStart(2, '0')).join(':') + ' · ' + [d.getDate(), d.getMonth() + 1].map(n => String(n).padStart(2, '0')).join('.') + '.' + d.getFullYear() : '') + (it.local ? ' · ატვირთვის მოლოდინში' : '');
+      cap.textContent = (it.kind === 'boomerang' ? '🔁 ' : '📸 ') + (d ? [d.getHours(), d.getMinutes()].map(n => String(n).padStart(2, '0')).join(':') + ' · ' + [d.getDate(), d.getMonth() + 1].map(n => String(n).padStart(2, '0')).join('.') + '.' + d.getFullYear() : '') + (it.local ? T(' · ატვირთვის მოლოდინში') : '');
       b.append(img, cap);
       b.addEventListener('click', () => openFromGallery(idx));
       list.appendChild(b);
@@ -414,7 +414,7 @@
   async function openFromGallery(idx) {
     const it = galItems[idx]; if (!it || busy) return;
     let blob = it.blob;
-    try { if (!blob) blob = await (await fetch(it.url, { cache: 'no-store' })).blob(); } catch (e) { $('galleryNote').textContent = 'ფოტო ვერ ჩაიტვირთა.'; return; }
+    try { if (!blob) blob = await (await fetch(it.url, { cache: 'no-store' })).blob(); } catch (e) { $('galleryNote').textContent = T('ფოტო ვერ ჩაიტვირთა.'); return; }
     current = { kind: it.kind, blob, ext: it.kind === 'boomerang' ? 'gif' : 'jpg', code: it.code, url: await blobToDataURL(blob), printed: false };
     $('galleryPanel').hidden = true;
     showResult();
@@ -426,7 +426,7 @@
     backDeadline = Date.now() + seconds * 1000;
     clearInterval(backTick);
     const el = $('backTimer'), txt = $('backText'), bar = $('backBar');
-    const draw = () => { const left = Math.max(0, Math.ceil((backDeadline - Date.now()) / 1000)); txt.textContent = '⏱ საწყის ეკრანზე დაბრუნება: ' + left + ' წმ'; };
+    const draw = () => { const left = Math.max(0, Math.ceil((backDeadline - Date.now()) / 1000)); txt.textContent = T('⏱ საწყის ეკრანზე დაბრუნება: ') + left + T(' წმ'); };
     draw(); el.hidden = false;
     backTick = setInterval(draw, 250);
     // line shrinks from the right to the left over the remaining time; starts full again on every reset
@@ -440,6 +440,20 @@
     idleT = setTimeout(reset, C.idle * 1000);
     showBackTimer(C.idle);
   }
+  /* ---------- Georgian / English for guests (start screen switch; back to Georgian for every new guest) ---------- */
+  const EN = {"ფოტო": "Photo", "გადმოწერა": "Download", "გაზიარება": "Share", "დაასკანერე და გადმოწერე ფოტო": "Scan to download your photo", "ფოტო ბმულზე გამოჩნდება ინტერნეტის აღდგენისთანავე": "The photo will appear at the link once the internet is back", "ასლები": "Copies", "ბეჭდვა": "Print", "თავიდან": "Start over", "წაშლა": "Delete", "გალერეა": "Gallery", "დახურვა": "Close", "წავშალოთ?": "Delete this?", "ფოტო სამუდამოდ წაიშლება და QR ბმულიც აღარ იმუშავებს.": "The photo will be deleted forever and the QR link will stop working.", "მოემზადე!": "Get ready!", "მზადდება...": "Preparing...", "მზადდება... ": "Preparing... ", "GIF - იმოძრავე!": "GIF - move around!", "იტვირთება...": "Loading...", "ოფლაინ: ჩანს მხოლოდ აუტვირთავი ფოტოები.": "Offline: only photos not yet uploaded are shown.", " ფაილი": " files", "ოფლაინ რეჟიმი, ფოტოები ვერ ჩაიტვირთა.": "Offline, photos could not be loaded.", "ჯერ ფოტოები არ არის.": "No photos yet.", " · ატვირთვის მოლოდინში": " · waiting to upload", "ფოტო ვერ ჩაიტვირთა.": "Photo could not be loaded.", "⏱ საწყის ეკრანზე დაბრუნება: ": "⏱ Back to start in: ", " წმ": " s", "გააღე პირი და ცისარტყელა წამოვა! 🌈": "Open your mouth for a rainbow! 🌈", "ფოტო ": "Photo ", "იბეჭდება...": "Printing...", "ფოტო იბეჭდება! 🎉": "Your photo is printing! 🎉", "შეეხე ეკრანს სრულ ეკრანზე გადასასვლელად": "Touch the screen for full screen"};
+  const FILTER_EN = {"none": "Original", "bw": "Black & white", "vintage": "Vintage", "warm": "Warm", "cool": "Cool", "vivid": "Vivid", "soft": "Soft", "cyborg": "Cyborg", "rainbow": "Rainbow", "bigmouth": "Big smile", "neon": "Cyberpunk", "cartoon": "Cartoon"};
+  let LANG = 'ka';
+  const T = s => (LANG === 'en' && EN[s] !== undefined ? EN[s] : s);
+  function setLang(l) {
+    LANG = l === 'en' ? 'en' : 'ka';
+    document.documentElement.lang = LANG;
+    document.querySelectorAll('[data-i18n]').forEach(el => { if (el.dataset.ka === undefined) el.dataset.ka = el.textContent; el.textContent = T(el.dataset.ka); });
+    $('startTitle').textContent = LANG === 'en' ? C.startTextEn : C.startText;
+    $('filters').querySelectorAll('button').forEach(b => { if (b.dataset.ka === undefined) b.dataset.ka = b.textContent; b.textContent = LANG === 'en' ? (FILTER_EN[b.dataset.key] || b.dataset.ka) : b.dataset.ka; });
+    document.querySelectorAll('.lang-switch button').forEach(b => b.classList.toggle('on', b.dataset.lang === LANG));
+    if ($('fxNote')) $('fxNote').textContent = T(FX_NOTE[filter] || '');
+  }
   function reset() {
     clearTimeout(idleT); clearTimeout(backT);
     hideBackTimer();
@@ -448,6 +462,7 @@
     $('printArea').innerHTML = '';
     $('delPanel').hidden = true;
     hint(''); $('count').textContent = '';
+    setLang('ka');
     show('start');
   }
   /* ---------- printing ---------- */
@@ -542,13 +557,13 @@
     current.printed = true;
     $('print').disabled = true;
     drawCopies();
-    $('resultMsg').textContent = 'იბეჭდება...';
+    $('resultMsg').textContent = T('იბეჭდება...');
     let done = false;
     if (C.printMode === 'epson_email') done = await epsonPrint();
     if (C.printMode === 'local_agent') done = await agentPrint();
     if (!done) await browserPrint();
     flush();
-    $('resultMsg').textContent = 'ფოტო იბეჭდება! 🎉';
+    $('resultMsg').textContent = T('ფოტო იბეჭდება! 🎉');
     backT = setTimeout(reset, C.afterPrint * 1000);
     showBackTimer(C.afterPrint);
   }
@@ -611,7 +626,7 @@
   function askFullscreen() {
     goFullscreen();
     if (document.fullscreenElement || $('fsAsk')) return;
-    const d = document.createElement('div'); d.id = 'fsAsk'; d.innerHTML = '<div>⛶<p>შეეხე ეკრანს სრულ ეკრანზე გადასასვლელად</p></div>';
+    const d = document.createElement('div'); d.id = 'fsAsk'; d.innerHTML = '<div>⛶<p>' + T('შეეხე ეკრანს სრულ ეკრანზე გადასასვლელად') + '</p></div>';
     const go = e => { e.preventDefault(); e.stopPropagation(); goFullscreen(); d.remove(); };
     d.addEventListener('pointerdown', go, { once: true });
     document.body.appendChild(d);
@@ -692,7 +707,7 @@
     filter = FILTERS[key] ? key : 'none';
     applyPreviewFilter();
     cyPreview(isFx(filter) && cyOn());
-    if ($('fxNote')) $('fxNote').textContent = FX_NOTE[filter] || '';
+    if ($('fxNote')) $('fxNote').textContent = T(FX_NOTE[filter] || '');
     for (const b of $('filters').children) b.setAttribute('aria-checked', String(b.dataset.key === filter));
   }
   function buildFilters() {
@@ -709,6 +724,7 @@
   if ($('goBoom')) $('goBoom').addEventListener('click', runBoomerang);
   $('print').addEventListener('click', doPrint);
   $('again').addEventListener('click', reset);
+  document.querySelectorAll('.lang-switch button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
   $('delBtn').addEventListener('click', openDelete);
   $('copyMinus').addEventListener('click', () => changeCopies(-1));
   $('copyPlus').addEventListener('click', () => changeCopies(1));
