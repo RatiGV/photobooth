@@ -59,3 +59,5 @@ h1{font-size:clamp(22px,4vw,34px);font-weight:600;margin:0}
 .parrow.next{right:14px}
 .parrow svg{width:26px;height:26px;fill:none;stroke:var(--acc);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:600px){.parrow{width:40px;height:40px;margin-top:-20px}.parrow.prev{left:8px}.parrow.next{right:8px}.parrow svg{width:20px;height:20px}}
+.grid a{position:relative}
+.gif-tag{position:absolute;left:14px;top:14px;font-size:12px;font-weight:700;padding:2px 8px;border-radius:7px;background:rgba(0,0,0,.55);color:#fff;letter-spacing:.03em;pointer-events:none}
