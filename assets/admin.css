@@ -104,3 +104,8 @@ form.inline{display:inline}
 .job img{width:44px;height:62px;object-fit:cover;border-radius:8px}
 .job span{flex:1}
 .meta.printed{color:var(--acc)}
+.collage summary{cursor:pointer}
+.collage-form{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;margin-top:14px}
+.collage-form label{display:flex;flex-direction:column;gap:4px;margin:0}
+.collage-form select{width:auto}
+.collage-form small{flex-basis:100%}

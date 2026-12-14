@@ -84,6 +84,20 @@ admin_header('ფოტოები - ' . $ev['name']);
   <a class="btn small ghost" href="<?= e(base_url('admin/zip.php?id=' . $ev['id'] . '&t=gif')) ?>">GIF (<?= (int)$kinds['boomerang'] ?>)</a>
 </div>
 <?php endif; ?>
+<?php if ($total): ?>
+<details class="card collage">
+  <summary><b>🧩 კოლაჟი ყველა ფოტოდან</b> <span class="muted">(ერთი დიდი JPG, პოსტერისთვის ან სოციალური ქსელისთვის)</span></summary>
+  <form method="get" action="<?= e(base_url('admin/collage.php')) ?>" target="_blank" class="collage-form">
+    <input type="hidden" name="id" value="<?= (int)$ev['id'] ?>">
+    <label>ფორმა<select name="shape"><option value="landscape">ჰორიზონტალური 3:2</option><option value="portrait">ვერტიკალური 2:3 (პოსტერი)</option><option value="square">კვადრატი 1:1 (Instagram)</option><option value="story">Story 9:16</option></select></label>
+    <label>ზომა (გრძელი მხარე)<select name="size"><option value="2400">2400 px (სოც. ქსელი)</option><option value="3600" selected>3600 px (A3-მდე ბეჭდვა)</option><option value="4800">4800 px (დიდი პოსტერი)</option></select></label>
+    <label>დაშორება<select name="gap"><option value="0">არა</option><option value="6" selected>ვიწრო</option><option value="16">ფართო</option></select></label>
+    <label class="check"><input type="checkbox" name="gif" value="1"> GIF-ების პირველი კადრიც</label>
+    <div class="row"><button class="btn small" type="submit" name="view" value="1">👁 ნახვა</button><button class="btn small ghost" type="submit">⬇ ჩამოტვირთვა</button></div>
+    <small>ყველა ფოტო ერთ სურათში, გადაღების რიგით. ცარიელი უჯრები ივსება პირველი ფოტოებით. ბევრ ფოტოზე რამდენიმე წამი სჭირდება.</small>
+  </form>
+</details>
+<?php endif; ?>
 <?php if ($jobs): ?>
 <section class="card">
   <h2>ბეჭდვის რიგი (ადმინიდან)</h2>
