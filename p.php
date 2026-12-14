@@ -47,14 +47,12 @@ $thumb = fn(array $r): string => base_url($r['thumb_path'] ?: $r['file_path']);
 <?php else: ?>
   <div class="brandline"><span class="orb"></span><h1><?= e($photo['event_name']) ?></h1></div>
   <p class="sub">Smart Academy Photo Booth</p>
-  <?php if ($nav): ?>
-  <nav class="pnav" aria-label="გალერეა">
-    <?php if ($nav['prev']): ?><a class="btn ghost small" href="<?= e($navUrl($nav['prev'][0])) ?>" rel="prev"><span class="ic">‹</span> წინა</a><?php else: ?><span class="btn ghost small off"><span class="ic">‹</span> წინა</span><?php endif; ?>
-    <a class="btn ghost small" href="<?= e($nav['gallery']) ?>"><span class="ic">▦</span> გალერეა</a>
-    <?php if ($nav['next']): ?><a class="btn ghost small" href="<?= e($navUrl($nav['next'][0])) ?>" rel="next">შემდეგი <span class="ic">›</span></a><?php else: ?><span class="btn ghost small off">შემდეგი <span class="ic">›</span></span><?php endif; ?>
-  </nav>
-  <?php endif; ?>
-  <img class="photo" src="<?= e(base_url($photo['file_path'])) ?>" alt="ფოტო">
+  <?php if ($nav): ?><nav class="pnav" aria-label="გალერეა"><a class="btn ghost small" href="<?= e($nav['gallery']) ?>"><span class="ic">▦</span> გალერეა</a></nav><?php endif; ?>
+  <div class="photo-wrap">
+    <img class="photo" src="<?= e(base_url($photo['file_path'])) ?>" alt="ფოტო">
+    <?php if ($nav && $nav['prev']): ?><a class="parrow prev" href="<?= e($navUrl($nav['prev'][0])) ?>" rel="prev" aria-label="წინა"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><?php endif; ?>
+    <?php if ($nav && $nav['next']): ?><a class="parrow next" href="<?= e($navUrl($nav['next'][0])) ?>" rel="next" aria-label="შემდეგი"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><?php endif; ?>
+  </div>
   <?php $isGif = $photo['kind'] === 'boomerang'; $page = guest_url($photo['code']); ?>
   <div class="actions">
     <a class="btn" href="<?= e(base_url('dl.php?c=' . $photo['code'])) ?>"><span class="ic">⬇</span> გადმოწერა</a>

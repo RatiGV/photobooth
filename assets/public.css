@@ -51,3 +51,11 @@ h1{font-size:clamp(22px,4vw,34px);font-weight:600;margin:0}
 .near-cur{width:60px;height:60px;opacity:.55;border-color:var(--acc)}
 .near img{width:100%;height:100%;object-fit:cover;display:block}
 .near a span{position:absolute;left:4px;bottom:4px;font-size:10px;font-weight:700;padding:1px 5px;border-radius:6px;background:rgba(0,0,0,.55);color:#fff}
+.photo-wrap{position:relative;display:inline-block;max-width:100%}
+.photo-wrap .photo{display:block}
+.parrow{position:absolute;top:50%;width:52px;height:52px;margin-top:-26px;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.88);border:2px solid var(--glass-line);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);transition:transform .15s,background .15s}
+.parrow:hover{background:#fff;transform:scale(1.08)}
+.parrow.prev{left:14px}
+.parrow.next{right:14px}
+.parrow svg{width:26px;height:26px;fill:none;stroke:var(--acc);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:600px){.parrow{width:40px;height:40px;margin-top:-20px}.parrow.prev{left:8px}.parrow.next{right:8px}.parrow svg{width:20px;height:20px}}
