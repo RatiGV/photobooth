@@ -197,6 +197,13 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
   <div class="copy-row"><input readonly value="<?= e(booth_link($ev)) ?>"><button class="btn small" type="button" data-copy="<?= e(booth_link($ev)) ?>">კოპირება</button><a class="btn small ghost" href="<?= e(booth_link($ev)) ?>" target="_blank">გახსნა</a></div>
   <label>გალერეა (პაროლით)</label>
   <div class="copy-row"><input readonly value="<?= e(gallery_url($ev)) ?>"><button class="btn small" type="button" data-copy="<?= e(gallery_url($ev)) ?>">კოპირება</button><a class="btn small ghost" href="<?= e(gallery_url($ev)) ?>" target="_blank">გახსნა</a></div>
+  <label id="remote">ბუთის ეკრანის მართვა (დისტანციურად)</label>
+  <div class="copy-row">
+    <?php foreach (['reload' => '⟳ განახლება', 'reload_fs' => '⟳ განახლება + ⛶ სრული ეკრანი', 'fs' => '⛶ სრული ეკრანი'] as $c => $l): ?>
+    <form method="post" action="<?= e(base_url('admin/remote.php')) ?>" class="inline"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$ev['id'] ?>"><input type="hidden" name="cmd" value="<?= $c ?>"><button class="btn small ghost" type="submit"><?= $l ?></button></form>
+    <?php endforeach; ?>
+  </div>
+  <small><?php if ((int)$ev['remote_cmd_id'] > 0): ?>ბოლო ბრძანება: <?= e(substr((string)$ev['remote_cmd_at'], 8, 2) . '.' . substr((string)$ev['remote_cmd_at'], 5, 2) . ' ' . substr((string)$ev['remote_cmd_at'], 11, 5)) ?> · <?= (int)$ev['remote_ack_id'] >= (int)$ev['remote_cmd_id'] ? '✅ ბუთმა შეასრულა ' . e(substr((string)$ev['remote_ack_at'], 11, 8)) : '⏳ ელოდება ბუთს' ?>. <?php endif; ?>ბუთი ამოწმებს 10 წამში ერთხელ და ასრულებს მხოლოდ საწყის ეკრანზე. სრულ ეკრანზე გადასვლას ბრაუზერი მხოლოდ შეხებით უშვებს: ბუთზე გამოჩნდება „შეეხე ეკრანს", და პირველი შეხება ჩართავს სრულ ეკრანს.</small>
   <form method="post" onsubmit="return confirm('ყველა ბუთის მოწყობილობა გამოვა და PIN ხელახლა დასჭირდება. გავაგრძელოთ?')"><?= csrf_field() ?><input type="hidden" name="action" value="regen_token"><button class="btn small ghost" type="submit">ბუთის მოწყობილობების გამოსვლა</button></form>
 </section>
 <?php endif; ?>

@@ -608,6 +608,15 @@
     fd.append('e', C.slug); fd.append('id', job.id); fd.append('ok', ok ? '1' : '0'); fd.append('detail', detail); fd.append('counted', counted ? '1' : '0');
     try { await fetch(C.api + 'print_jobs.php', { method: 'POST', body: fd }); } catch (e) {}
   }
+  function askFullscreen() {
+    goFullscreen();
+    if (document.fullscreenElement || $('fsAsk')) return;
+    const d = document.createElement('div'); d.id = 'fsAsk'; d.innerHTML = '<div>⛶<p>შეეხე ეკრანს სრულ ეკრანზე გადასასვლელად</p></div>';
+    const go = e => { e.preventDefault(); e.stopPropagation(); goFullscreen(); d.remove(); };
+    d.addEventListener('pointerdown', go, { once: true });
+    document.body.appendChild(d);
+    setTimeout(() => { if (document.fullscreenElement) d.remove(); }, 400);
+  }
   function goFullscreen() {
     if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
   }
@@ -839,6 +848,20 @@
     flush();
     setInterval(flush, 60000);
     setInterval(runPrintJob, 15000);
+    // commands from the admin: refresh / refresh + full screen / full screen (only on the start screen)
+    let lastCmd = 0; try { lastCmd = +(sessionStorage.getItem('pb_cmd') || 0); } catch (e) {}
+    const ack = id => { const fd = new FormData(); fd.append('e', C.slug); fd.append('ack', id); return fetch(C.api + 'remote.php', { method: 'POST', body: fd }).catch(() => {}); };
+    setInterval(async () => {
+      if (busy || $('start').hidden || !navigator.onLine) return;
+      try {
+        const j = await (await fetch(C.api + 'remote.php?e=' + encodeURIComponent(C.slug), { cache: 'no-store' })).json();
+        if (!j.cmd || j.id <= lastCmd) return;
+        lastCmd = j.id; try { sessionStorage.setItem('pb_cmd', j.id); } catch (e) {}
+        await ack(j.id);
+        if (j.cmd === 'fs') askFullscreen();
+        else { if (j.cmd === 'reload_fs') try { sessionStorage.setItem('pb_fs', '1'); } catch (e) {} location.reload(); }
+      } catch (e) {}
+    }, 10000);
     // Camera watchdog: every 60 s, if the camera is off (unplugged, stopped, frozen), reload the page.
     // Only on the start screen with nothing open, so a guest is never interrupted.
     let lastT = -1, reloading = false, snoozeUntil = 0;
@@ -873,8 +896,7 @@
     try {
       if (sessionStorage.getItem('pb_fs')) {
         sessionStorage.removeItem('pb_fs');
-        goFullscreen();
-        document.addEventListener('pointerdown', goFullscreen, { once: true, capture: true });
+        askFullscreen();
       }
     } catch (e) {}
     if ('serviceWorker' in navigator) navigator.serviceWorker.register(C.sw).catch(() => {});

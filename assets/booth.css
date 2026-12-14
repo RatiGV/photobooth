@@ -162,3 +162,6 @@ button.danger{background:var(--danger);color:#fff;border-color:rgba(255,255,255,
 .rc-num.pop{animation:cdPop 1s ease-out}
 @keyframes cdPop{0%{transform:scale(1.35);opacity:0}25%{transform:scale(1);opacity:1}85%{opacity:1}100%{transform:scale(.85);opacity:.4}}
 #reloadCd .rc-cancel{font:inherit;font-size:20px;font-weight:600;padding:14px 34px;border-radius:999px;cursor:pointer;background:#ffd6da;color:#9b1c2c;border:2px solid #ffc2c8}
+#fsAsk{position:fixed;inset:0;z-index:45;display:grid;place-items:center;background:rgba(240,236,242,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);cursor:pointer}
+#fsAsk div{text-align:center;font-size:64px;padding:30px 40px;border-radius:32px;background:rgba(255,255,255,.8);border:2px solid var(--glass-line);box-shadow:var(--glass-shadow)}
+#fsAsk p{font-size:24px;font-weight:600;margin:10px 0 0}

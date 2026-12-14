@@ -1,0 +1,14 @@
+<?php
+// Booth polls for a command from the admin (GET) and confirms it (POST ack)
+require __DIR__ . '/../inc/bootstrap.php';
+$ev = booth_event();
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $id = (int)($_POST['ack'] ?? 0);
+    db()->prepare('UPDATE pb_events SET remote_ack_id = GREATEST(remote_ack_id, ?), remote_ack_at = NOW() WHERE id = ?')->execute([$id, $ev['id']]);
+    json_out(['ok' => true]);
+}
+// a command older than 10 minutes is ignored (checked by the database clock, same as remote_cmd_at)
+$st = db()->prepare('SELECT remote_cmd_at > NOW() - INTERVAL 10 MINUTE FROM pb_events WHERE id = ?');
+$st->execute([$ev['id']]);
+$fresh = $ev['remote_cmd'] && (int)$ev['remote_cmd_id'] > (int)$ev['remote_ack_id'] && (int)$st->fetchColumn() === 1;
+json_out(['ok' => true, 'cmd' => $fresh ? $ev['remote_cmd'] : null, 'id' => (int)$ev['remote_cmd_id']]);
