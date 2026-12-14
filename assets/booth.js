@@ -769,8 +769,11 @@
   }
   function openSettings() { const rs = $('remoteStatus'); if (rs) rs.textContent = '📡 დისტანციური მართვა: ბოლო შემოწმება ' + ((window.pbRemoteStatus && window.pbRemoteStatus()) || '—'); $('pinPanel').hidden = true; $('galleryPanel').hidden = true; $('settings').hidden = false; listCams(); agentStatus(); }
   function closePin() { $('pinPanel').hidden = true; $('setPin').value = ''; $('setPinErr').hidden = true; }
+  // after a correct PIN the menu opens without asking again for 2 minutes (kept across a page reload)
+  const PIN_GRACE = 2 * 60 * 1000;
+  const pinFresh = () => { try { return Date.now() - (+sessionStorage.getItem('pb_pin_ok') || 0) < PIN_GRACE; } catch (e) { return false; } };
   $('gear').addEventListener('click', () => {
-    if (!C.settingsPin) return openSettings();
+    if (!C.settingsPin || pinFresh()) return openSettings();
     $('pinPanel').hidden = false; $('setPinErr').hidden = true; $('setPin').value = ''; $('setPin').focus();
   });
   $('pinCancel').addEventListener('click', closePin);
@@ -779,7 +782,7 @@
     const err = $('setPinErr'), now = Date.now();
     if (now < pinLockUntil) { err.textContent = 'სცადე ' + Math.ceil((pinLockUntil - now) / 1000) + ' წამში'; err.hidden = false; return; }
     const ok = (await sha256hex(C.settingsPin.salt + $('setPin').value)) === C.settingsPin.hash;
-    if (ok) { pinFails = 0; $('setPin').value = ''; openSettings(); return; }
+    if (ok) { pinFails = 0; $('setPin').value = ''; try { sessionStorage.setItem('pb_pin_ok', String(Date.now())); } catch (e2) {} openSettings(); return; }
     pinFails++;
     if (pinFails >= 3) { pinLockUntil = now + 30000; pinFails = 0; }
     err.textContent = 'PIN არასწორია'; err.hidden = false; $('setPin').value = ''; $('setPin').focus();
