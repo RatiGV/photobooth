@@ -478,6 +478,6 @@ admin_header($ev ? $ev['name'] : 'ახალი ღონისძიება
     </div>
     <small>ცვლილება ბუთზე აისახება გვერდის განახლების შემდეგ.</small>
   </section>
-  <div class="form-actions"><button class="btn" type="submit">შენახვა</button><a class="btn ghost" href="<?= e(base_url('admin/')) ?>">გაუქმება</a></div>
+  <div class="form-actions float-actions"><button class="btn" type="submit">შენახვა</button><a class="btn ghost" href="<?= e(base_url('admin/')) ?>">გაუქმება</a></div>
 </form>
 <?php admin_footer();
