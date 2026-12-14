@@ -121,7 +121,7 @@ header('Cache-Control: no-cache');
   <div id="hint"></div>
 </div>
 <section id="start" class="screen">
-  <div class="lang-switch" role="group" aria-label="ენა / Language"><button type="button" data-lang="ka" class="on">ქარ</button><button type="button" data-lang="en">ENG</button></div>
+  <div class="lang-switch" role="group" aria-label="ენა / Language"><button type="button" data-lang="ka" class="on">GEO</button><button type="button" data-lang="en">ENG</button></div>
   <div class="start-box">
     <div class="waves" aria-hidden="true">
       <svg width="0" height="0" style="position:absolute"><defs>
