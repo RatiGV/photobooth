@@ -767,7 +767,7 @@
     } catch (e) { $('pvNote').textContent = 'ვერ შეინახა (ინტერნეტი?). ეკრანზე ცვლილება დარჩება გვერდის განახლებამდე.'; }
     $('pvSave').disabled = false;
   }
-  function openSettings() { $('pinPanel').hidden = true; $('galleryPanel').hidden = true; $('settings').hidden = false; listCams(); agentStatus(); }
+  function openSettings() { const rs = $('remoteStatus'); if (rs) rs.textContent = '📡 დისტანციური მართვა: ბოლო შემოწმება ' + ((window.pbRemoteStatus && window.pbRemoteStatus()) || '—'); $('pinPanel').hidden = true; $('galleryPanel').hidden = true; $('settings').hidden = false; listCams(); agentStatus(); }
   function closePin() { $('pinPanel').hidden = true; $('setPin').value = ''; $('setPinErr').hidden = true; }
   $('gear').addEventListener('click', () => {
     if (!C.settingsPin) return openSettings();
@@ -870,18 +870,28 @@
     let lastCmd = null; try { const v0 = localStorage.getItem(CMD_KEY); if (v0 !== null) lastCmd = +v0; } catch (e) {}
     const saveCmd = id => { lastCmd = id; try { localStorage.setItem(CMD_KEY, String(id)); } catch (e) {} };
     const ack = id => { const fd = new FormData(); fd.append('e', C.slug); fd.append('ack', id); return fetch(C.api + 'remote.php', { method: 'POST', body: fd }).catch(() => {}); };
-    setInterval(async () => {
+    const pageStart = Date.now();
+    let cmdCheckedAt = '';
+    async function pollRemote() {
       if (busy || $('start').hidden || !navigator.onLine) return;
       try {
         const j = await (await fetch(C.api + 'remote.php?e=' + encodeURIComponent(C.slug), { cache: 'no-store' })).json();
-        if (lastCmd === null) { saveCmd(j.id); return; } // first visit on this device: don't run commands sent earlier
+        cmdCheckedAt = new Date().toLocaleTimeString();
+        // first time on this device: run only a command sent after this page opened (not older ones)
+        if (lastCmd === null) {
+          const sentAfterOpen = j.cmd && j.age !== null && j.age * 1000 <= Date.now() - pageStart + 2000;
+          if (!sentAfterOpen) { saveCmd(j.id); return; }
+        }
         if (!j.cmd || j.id <= lastCmd) return;
         saveCmd(j.id);
         await ack(j.id);
         if (j.cmd === 'fs') askFullscreen();
         else { if (j.cmd === 'reload_fs') try { sessionStorage.setItem('pb_fs', '1'); } catch (e) {} location.reload(); }
-      } catch (e) {}
-    }, 10000);
+      } catch (e) { cmdCheckedAt = 'შეცდომა ' + new Date().toLocaleTimeString(); }
+    }
+    pollRemote();
+    setInterval(pollRemote, 10000);
+    window.pbRemoteStatus = () => cmdCheckedAt;
     // Camera watchdog: every 60 s, if the camera is off (unplugged, stopped, frozen), reload the page.
     // Only on the start screen with nothing open, so a guest is never interrupted.
     let lastT = -1, reloading = false, snoozeUntil = 0;

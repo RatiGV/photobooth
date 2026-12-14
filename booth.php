@@ -184,6 +184,7 @@ header('Cache-Control: no-cache');
     </div>
   </details>
   <p class="note">დანარჩენი პარამეტრები იმართება ადმინ პანელიდან.</p>
+  <p id="remoteStatus" class="note"></p>
   <p id="agentStatus" class="note" hidden></p>
   <div id="printerPick" hidden>
     <label for="printerSel">პრინტერი</label>
