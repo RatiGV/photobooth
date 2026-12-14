@@ -121,6 +121,7 @@ header('Cache-Control: no-cache');
   <div id="hint"></div>
 </div>
 <section id="start" class="screen">
+  <div class="lang-switch" role="group" aria-label="ენა / Language"><button type="button" data-lang="ka" class="on">ქარ</button><button type="button" data-lang="en">ENG</button></div>
   <div class="start-box">
     <div class="waves" aria-hidden="true">
       <svg width="0" height="0" style="position:absolute"><defs>
@@ -137,7 +138,6 @@ header('Cache-Control: no-cache');
       <button id="goPhoto" class="big"><span class="ic">📸</span> <span data-i18n>ფოტო</span></button>
       <?php if ($ev['boomerang_enabled']): ?><button id="goBoom" class="big alt"><span class="ic">🔁</span> GIF</button><?php endif; ?>
     </div>
-    <div class="lang-switch" role="group" aria-label="ენა / Language"><button type="button" data-lang="ka" class="on">ქარ</button><button type="button" data-lang="en">ENG</button></div>
     <div id="filters" class="chips" role="radiogroup" aria-label="ფილტრი"></div>
     <p id="fxNote" class="fx-note" aria-live="polite"></p>
   </div>

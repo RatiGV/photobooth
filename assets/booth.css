@@ -168,3 +168,5 @@ button.danger{background:var(--danger);color:#fff;border-color:rgba(255,255,255,
 .lang-switch{display:inline-flex;gap:4px;padding:4px;margin:0 0 14px;border-radius:999px;background:rgba(255,255,255,.45);border:1.5px solid var(--glass-line)}
 .lang-switch button{font:inherit;font-size:15px;font-weight:600;padding:6px 16px;border-radius:999px;border:0;box-shadow:none;background:transparent;color:var(--ink);cursor:pointer}
 .lang-switch button.on{background:var(--acc);color:#fff}
+#start .lang-switch{position:absolute;top:14px;left:14px;margin:0;z-index:6;background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--glass-shadow)}
+.lang-switch button{transition:none}
