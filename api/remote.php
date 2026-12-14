@@ -10,5 +10,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // a command older than 10 minutes is ignored (checked by the database clock, same as remote_cmd_at)
 $st = db()->prepare('SELECT remote_cmd_at > NOW() - INTERVAL 10 MINUTE FROM pb_events WHERE id = ?');
 $st->execute([$ev['id']]);
-$fresh = $ev['remote_cmd'] && (int)$ev['remote_cmd_id'] > (int)$ev['remote_ack_id'] && (int)$st->fetchColumn() === 1;
+// not tied to the ack: every open booth device gets the command (each runs it once, see booth.js)
+$fresh = $ev['remote_cmd'] && (int)$st->fetchColumn() === 1;
 json_out(['ok' => true, 'cmd' => $fresh ? $ev['remote_cmd'] : null, 'id' => (int)$ev['remote_cmd_id']]);

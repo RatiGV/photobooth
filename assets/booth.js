@@ -865,14 +865,18 @@
     setInterval(flush, 60000);
     setInterval(runPrintJob, 15000);
     // commands from the admin: refresh / refresh + full screen / full screen (only on the start screen)
-    let lastCmd = 0; try { lastCmd = +(sessionStorage.getItem('pb_cmd') || 0); } catch (e) {}
+    // each device remembers the last command it ran (kept across reloads), so every open booth runs every command once
+    const CMD_KEY = 'pb_cmd_' + C.slug;
+    let lastCmd = null; try { const v0 = localStorage.getItem(CMD_KEY); if (v0 !== null) lastCmd = +v0; } catch (e) {}
+    const saveCmd = id => { lastCmd = id; try { localStorage.setItem(CMD_KEY, String(id)); } catch (e) {} };
     const ack = id => { const fd = new FormData(); fd.append('e', C.slug); fd.append('ack', id); return fetch(C.api + 'remote.php', { method: 'POST', body: fd }).catch(() => {}); };
     setInterval(async () => {
       if (busy || $('start').hidden || !navigator.onLine) return;
       try {
         const j = await (await fetch(C.api + 'remote.php?e=' + encodeURIComponent(C.slug), { cache: 'no-store' })).json();
+        if (lastCmd === null) { saveCmd(j.id); return; } // first visit on this device: don't run commands sent earlier
         if (!j.cmd || j.id <= lastCmd) return;
-        lastCmd = j.id; try { sessionStorage.setItem('pb_cmd', j.id); } catch (e) {}
+        saveCmd(j.id);
         await ack(j.id);
         if (j.cmd === 'fs') askFullscreen();
         else { if (j.cmd === 'reload_fs') try { sessionStorage.setItem('pb_fs', '1'); } catch (e) {} location.reload(); }
